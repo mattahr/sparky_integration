@@ -2,18 +2,26 @@
 
 from __future__ import annotations
 
+from typing import Any
+
 from homeassistant.const import Platform
-from homeassistant.core import HomeAssistant
+from homeassistant.core import HomeAssistant, callback
 from homeassistant.helpers.aiohttp_client import async_get_clientsession
+from homeassistant.helpers.dispatcher import async_dispatcher_send
 
 from .api import SparkyClient
 from .const import CONF_API_KEY, CONF_FINGERPRINT, CONF_URL
 from .coordinator import DATA_AUTH, SlowCoordinator, SummaryCoordinator
+from .event import signal_notice
 from .models import SparkyConfigEntry, SparkyData
+from .stream import NoticeStream, notice_store
 
 __all__ = ["SparkyConfigEntry", "SparkyData"]
 
-PLATFORMS: list[Platform] = [Platform.BINARY_SENSOR, Platform.SENSOR]
+PLATFORMS: list[Platform] = [Platform.BINARY_SENSOR, Platform.EVENT, Platform.SENSOR]
+
+# The kinds of `changed` that make the summary be read at once.
+FAST_REFRESH_KINDS = frozenset({"status", "bans", "traffic"})
 
 
 async def async_setup_entry(hass: HomeAssistant, entry: SparkyConfigEntry) -> bool:
@@ -30,9 +38,26 @@ async def async_setup_entry(hass: HomeAssistant, entry: SparkyConfigEntry) -> bo
     # The slow one reads the key first: it checks that this is the same Sparky.
     await data.slow.async_config_entry_first_refresh()
     await data.summary.async_config_entry_first_refresh()
+
+    @callback
+    def _notice(notice: dict[str, Any], replayed: bool) -> None:
+        async_dispatcher_send(hass, signal_notice(entry.entry_id), notice, replayed)
+
+    @callback
+    def _changed(kind: str) -> None:
+        if kind in FAST_REFRESH_KINDS:
+            entry.async_create_task(
+                hass, data.summary.request_fast_refresh(), "sparky fast refresh"
+            )
+
+    data.stream = NoticeStream(
+        hass, entry, client, notice_store(hass, entry.entry_id), _notice, _changed
+    )
     entry.runtime_data = data
 
     await hass.config_entries.async_forward_entry_setups(entry, PLATFORMS)
+    await data.stream.start()
+    entry.async_on_unload(data.stream.stop)
     return True
 
 
@@ -44,3 +69,4 @@ async def async_unload_entry(hass: HomeAssistant, entry: SparkyConfigEntry) -> b
 async def async_remove_entry(hass: HomeAssistant, entry: SparkyConfigEntry) -> None:
     """Forget what was kept for a removed entry."""
     hass.data.get(DATA_AUTH, {}).pop(entry.entry_id, None)
+    await notice_store(hass, entry.entry_id).async_remove()

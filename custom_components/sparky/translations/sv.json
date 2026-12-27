@@ -93,6 +93,9 @@
             "name": "Senaste problemet"
           }
         }
+      },
+      "stream": {
+        "name": "Strömmen"
       }
     },
     "sensor": {
@@ -169,6 +172,44 @@
       "host_response_time_p95": {
         "name": "{host} svarstid p95"
       }
+    },
+    "event": {
+      "notices": {
+        "name": "Notiser",
+        "state_attributes": {
+          "event_type": {
+            "state": {
+              "info": "Info",
+              "warning": "Varning",
+              "critical": "Kritisk"
+            }
+          },
+          "id": {
+            "name": "Id"
+          },
+          "kind": {
+            "name": "Slag"
+          },
+          "subject": {
+            "name": "Ämne"
+          },
+          "address": {
+            "name": "Adress"
+          },
+          "message": {
+            "name": "Meddelande"
+          },
+          "at": {
+            "name": "Tid"
+          },
+          "test": {
+            "name": "Test"
+          },
+          "replayed": {
+            "name": "Hämtad i efterhand"
+          }
+        }
+      }
     }
   },
   "exceptions": {
@@ -192,6 +233,39 @@
     },
     "wrong_sparky": {
       "message": "Adressen leder nu till en annan Sparky. Ändra adressen, eller lägg till den andra Sparky som en ny integration."
+    }
+  },
+  "issues": {
+    "key_disabled": {
+      "title": "API-nyckeln är avstängd i Sparky",
+      "description": "Sparky har stängt av nyckeln som {title} använder, till exempel för att den användes från en annan adress. Slå på den i Sparky under Inställningar › API-nycklar. Home Assistant prövar igen var femte minut, och reparationen försvinner när nyckeln fungerar."
+    },
+    "wrong_address": {
+      "title": "Sparky känner inte igen Home Assistants adress",
+      "description": "Sparky godtar inte nyckeln som {title} använder från Home Assistants adress. Lägg till adressen på nyckeln i Sparky under Inställningar › API-nycklar, eller ge Home Assistant en fast adress. Home Assistant prövar igen var femte minut."
+    },
+    "key_paused": {
+      "title": "API-nyckeln gäller inte just nu",
+      "description": "Den som skapade nyckeln som {title} använder är inte admin i Sparky längre. Nyckeln gäller igen när personen är admin igen. Home Assistant prövar igen var femte minut."
+    },
+    "safe_mode": {
+      "title": "Sparky är i felsäkert läge",
+      "description": "{title} är i felsäkert läge, och inga API-nycklar gäller. Reparationen försvinner när Sparky svarar igen."
+    },
+    "certificate_changed": {
+      "title": "Sparkys certifikat har bytts",
+      "fix_flow": {
+        "step": {
+          "confirm": {
+            "title": "Bekräfta Sparkys nya certifikat",
+            "description": "{url} visar nu ett annat certifikat än det du bekräftade för {title}. Dess fingeravtryck är:\n\n`{fingerprint}`\n\nJämför det med fingeravtrycket på sidan API-nycklar i Sparky. Skicka bara om de är likadana."
+          }
+        },
+        "abort": {
+          "cannot_connect": "Sparky svarar inte, så certifikatet kan inte läsas.",
+          "entry_removed": "Integrationen för Sparky har tagits bort."
+        }
+      }
     }
   }
 }

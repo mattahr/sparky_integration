@@ -21,9 +21,16 @@ from pytest_homeassistant.common import MockConfigEntry
 from custom_components.sparky.const import DOMAIN
 
 from .fake_sparky import KEY_INFO, SPARKY_ID, FakeSparky
-from .helpers import advance, entity_id, state
+from .helpers import advance, entity_id, state, wait_for
 
 ATTR_STATE_CLASS = "state_class"
+
+
+@pytest.fixture
+def run_stream() -> bool:
+    """These tests move the clock; the stream has its own tests."""
+    return False
+
 
 # key: (state, unit, device class)
 EXPECTED = {
@@ -305,6 +312,7 @@ async def test_missing_or_wrong_sparky_id_fails_closed(
     assert await hass.config_entries.async_reload(entry.entry_id)
     await hass.async_block_till_done()
     assert entry.state is ConfigEntryState.LOADED
+    await wait_for(lambda: entry.runtime_data.stream.connected)
     fake_sparky.state.key_answer = answer
     await entry.runtime_data.slow.async_refresh()
     await hass.async_block_till_done()
@@ -315,4 +323,4 @@ async def test_missing_or_wrong_sparky_id_fails_closed(
     seen = len(fake_sparky.state.requests)
     await advance(hass, freezer, 600)
     assert len(fake_sparky.state.requests) == seen
-    assert fake_sparky.state.streams == []
+    await wait_for(lambda: not fake_sparky.state.streams)

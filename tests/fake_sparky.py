@@ -251,7 +251,9 @@ class FakeSparky:
         app.router.add_get("/api/v1/notices", self._notices)
         app.router.add_get("/api/v1/events", self._events)
         app.router.add_post("/api/v1/bans", self._ban)
-        self._runner = web.AppRunner(app, shutdown_timeout=0.5)
+        self._runner = web.AppRunner(
+            app, shutdown_timeout=0.5, handler_cancellation=True, access_log=None
+        )
         await self._runner.setup()
         sock = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
         sock.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)

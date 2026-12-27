@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from collections.abc import AsyncGenerator, Generator
+import contextlib
 from dataclasses import dataclass
 import datetime as dt
 import hashlib
@@ -29,8 +30,10 @@ from custom_components.sparky.const import (
     CONF_URL,
     DOMAIN,
 )
+from custom_components.sparky.stream import NoticeStream
 
 from .fake_sparky import API_KEY, SPARKY_ID, FakeSparky
+from .helpers import wait_for
 
 NAME = "sparky.example.org"
 
@@ -193,13 +196,31 @@ def entry(fake_sparky: FakeSparky) -> MockConfigEntry:
 
 
 @pytest.fixture
+def run_stream() -> bool:
+    """Whether the setup starts the stream; a test module can turn it off."""
+    return True
+
+
+@pytest.fixture
 async def init_integration(
-    hass: HomeAssistant, fake_sparky: FakeSparky, entry: MockConfigEntry
+    hass: HomeAssistant,
+    fake_sparky: FakeSparky,
+    entry: MockConfigEntry,
+    run_stream: bool,
 ) -> AsyncGenerator[MockConfigEntry]:
-    """Set up the integration against the fake, and unload it afterwards."""
+    """Set up the integration against the fake, and unload it afterwards.
+
+    With the stream on, it waits until the stream is connected, so that no
+    connection is half open when the test starts or ends.
+    """
     entry.add_to_hass(hass)
-    assert await hass.config_entries.async_setup(entry.entry_id)
+    with contextlib.ExitStack() as stack:
+        if not run_stream:
+            stack.enter_context(patch.object(NoticeStream, "start", AsyncMock()))
+        assert await hass.config_entries.async_setup(entry.entry_id)
     await hass.async_block_till_done()
+    if run_stream:
+        await wait_for(lambda: entry.runtime_data.stream.connected)
     yield entry
     await hass.config_entries.async_unload(entry.entry_id)
     await hass.async_block_till_done()

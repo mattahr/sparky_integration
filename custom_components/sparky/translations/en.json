@@ -93,6 +93,9 @@
             "name": "Last problem"
           }
         }
+      },
+      "stream": {
+        "name": "Stream"
       }
     },
     "sensor": {
@@ -169,6 +172,44 @@
       "host_response_time_p95": {
         "name": "{host} response time p95"
       }
+    },
+    "event": {
+      "notices": {
+        "name": "Notices",
+        "state_attributes": {
+          "event_type": {
+            "state": {
+              "info": "Info",
+              "warning": "Warning",
+              "critical": "Critical"
+            }
+          },
+          "id": {
+            "name": "Id"
+          },
+          "kind": {
+            "name": "Kind"
+          },
+          "subject": {
+            "name": "Subject"
+          },
+          "address": {
+            "name": "Address"
+          },
+          "message": {
+            "name": "Message"
+          },
+          "at": {
+            "name": "Time"
+          },
+          "test": {
+            "name": "Test"
+          },
+          "replayed": {
+            "name": "Fetched afterwards"
+          }
+        }
+      }
     }
   },
   "exceptions": {
@@ -192,6 +233,39 @@
     },
     "wrong_sparky": {
       "message": "The address now leads to another Sparky. Reconfigure the address, or add the other Sparky as a new integration."
+    }
+  },
+  "issues": {
+    "key_disabled": {
+      "title": "The API key is switched off in Sparky",
+      "description": "Sparky has switched off the key that {title} uses, for example because it was used from another address. Switch it on in Sparky under Settings › API keys. Home Assistant tries again every 5 minutes, and this repair goes away when the key works."
+    },
+    "wrong_address": {
+      "title": "Sparky does not recognize Home Assistant's address",
+      "description": "Sparky does not accept the key that {title} uses from Home Assistant's address. Add the address to the key in Sparky under Settings › API keys, or give Home Assistant a fixed address. Home Assistant tries again every 5 minutes."
+    },
+    "key_paused": {
+      "title": "The API key is not valid right now",
+      "description": "The person who created the key that {title} uses is no longer an admin in Sparky. The key works again when they are an admin again. Home Assistant tries again every 5 minutes."
+    },
+    "safe_mode": {
+      "title": "Sparky is in safe mode",
+      "description": "{title} is in safe mode, and no API keys work. This repair goes away when Sparky answers again."
+    },
+    "certificate_changed": {
+      "title": "Sparky's certificate has changed",
+      "fix_flow": {
+        "step": {
+          "confirm": {
+            "title": "Confirm Sparky's new certificate",
+            "description": "{url} now presents another certificate than the one you confirmed for {title}. Its fingerprint is:\n\n`{fingerprint}`\n\nCompare it with the fingerprint on the API keys page in Sparky. Submit only if they are the same."
+          }
+        },
+        "abort": {
+          "cannot_connect": "Cannot reach Sparky to read its certificate.",
+          "entry_removed": "The Sparky integration has been removed."
+        }
+      }
     }
   }
 }

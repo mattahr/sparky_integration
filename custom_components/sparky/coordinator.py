@@ -33,6 +33,7 @@ from .const import (
     SLOW_INTERVAL,
     SUMMARY_INTERVAL,
 )
+from .repairs import report_error, report_success
 
 if TYPE_CHECKING:
     from .models import SparkyConfigEntry, SparkyData
@@ -120,47 +121,53 @@ class SparkyCoordinator[DataT](DataUpdateCoordinator[DataT]):
     async def _async_update_data(self) -> DataT:
         try:
             data = await self._async_fetch()
-        except SparkyAuthError as err:
+        except SparkyError as err:
+            report_error(self.hass, self.config_entry, err)
+            raise self._failure(err) from err
+        self._auth.succeeded()
+        self._quiet_until = None
+        report_success(self.hass, self.config_entry)
+        return data
+
+    def _failure(self, err: SparkyError) -> Exception:
+        """Return Home Assistant's error for one of Sparky's."""
+        if isinstance(err, SparkyAuthError):
             if self._auth.failed():
-                raise ConfigEntryAuthFailed(
+                return ConfigEntryAuthFailed(
                     translation_domain=DOMAIN, translation_key="auth_failed"
-                ) from err
-            raise UpdateFailed(
+                )
+            return UpdateFailed(
                 translation_domain=DOMAIN,
                 translation_key="auth_retry",
                 retry_after=self._auth.wait(),
-            ) from err
-        except SparkyRateLimited as err:
+            )
+        if isinstance(err, SparkyRateLimited):
             self._quiet(err.retry_after)
-            raise UpdateFailed(
+            return UpdateFailed(
                 translation_domain=DOMAIN,
                 translation_key="rate_limited",
                 translation_placeholders={"seconds": str(round(err.retry_after))},
                 retry_after=err.retry_after,
-            ) from err
-        except SparkyKeyBlocked as err:
+            )
+        if isinstance(err, SparkyKeyBlocked):
             self._quiet(BLOCKED_RETRY_DELAY)
-            raise UpdateFailed(
+            return UpdateFailed(
                 translation_domain=DOMAIN,
                 translation_key="key_blocked",
                 translation_placeholders={"code": err.code},
                 retry_after=BLOCKED_RETRY_DELAY,
-            ) from err
-        except SparkyUnavailable as err:
-            raise UpdateFailed(
+            )
+        if isinstance(err, SparkyUnavailable):
+            return UpdateFailed(
                 translation_domain=DOMAIN,
                 translation_key="unavailable",
                 translation_placeholders={"code": err.code},
-            ) from err
-        except SparkyError as err:
-            raise UpdateFailed(
-                translation_domain=DOMAIN,
-                translation_key="update_failed",
-                translation_placeholders={"error": err.message},
-            ) from err
-        self._auth.succeeded()
-        self._quiet_until = None
-        return data
+            )
+        return UpdateFailed(
+            translation_domain=DOMAIN,
+            translation_key="update_failed",
+            translation_placeholders={"error": err.message},
+        )
 
     def _quiet(self, seconds: float) -> None:
         self._quiet_until = dt_util.utcnow() + timedelta(seconds=seconds)

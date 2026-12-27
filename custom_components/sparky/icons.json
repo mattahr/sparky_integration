@@ -36,6 +36,12 @@
         "state": {
           "on": "mdi:server-off"
         }
+      },
+      "stream": {
+        "default": "mdi:lan-connect",
+        "state": {
+          "off": "mdi:lan-disconnect"
+        }
       }
     },
     "sensor": {
@@ -86,6 +92,20 @@
       },
       "host_response_time_p95": {
         "default": "mdi:timer-outline"
+      }
+    },
+    "event": {
+      "notices": {
+        "default": "mdi:bell-ring",
+        "state_attributes": {
+          "event_type": {
+            "state": {
+              "info": "mdi:information",
+              "warning": "mdi:alert",
+              "critical": "mdi:alert-octagon"
+            }
+          }
+        }
       }
     }
   }

@@ -11,13 +11,16 @@ from homeassistant.components.binary_sensor import (
     BinarySensorEntity,
     BinarySensorEntityDescription,
 )
+from homeassistant.const import EntityCategory
 from homeassistant.core import HomeAssistant, callback
+from homeassistant.helpers.dispatcher import async_dispatcher_connect
 from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
 
 from .coordinator import SlowCoordinator, SummaryCoordinator
 from .entity import SparkyEntity, as_bool, as_number, as_time, dig
 from .models import SparkyConfigEntry
 from .sensor import host_rows
+from .stream import signal_connection
 
 PARALLEL_UPDATES = 0
 
@@ -66,6 +69,13 @@ SUMMARY_BINARY_SENSORS: tuple[SparkyBinarySensorDescription, ...] = (
     *(_component(name) for name in COMPONENTS),
 )
 
+STREAM = BinarySensorEntityDescription(
+    key="stream",
+    translation_key="stream",
+    device_class=BinarySensorDeviceClass.CONNECTIVITY,
+    entity_category=EntityCategory.DIAGNOSTIC,
+)
+
 HOST_PROBLEM = BinarySensorEntityDescription(
     key="problem",
     translation_key="host_problem",
@@ -81,10 +91,12 @@ async def async_setup_entry(
 ) -> None:
     """Add Sparky's binary sensors, and one per host as hosts appear."""
     data = entry.runtime_data
-    async_add_entities(
+    entities: list[BinarySensorEntity] = [
         SparkyBinarySensor(data.summary, entry, description)
         for description in SUMMARY_BINARY_SENSORS
-    )
+    ]
+    entities.append(SparkyStreamSensor(data.summary, entry))
+    async_add_entities(entities)
 
     known: set[int] = set()
 
@@ -121,6 +133,40 @@ class SparkyBinarySensor(SparkyEntity[SummaryCoordinator], BinarySensorEntity):
     def is_on(self) -> bool | None:
         """Return the state, or None when Sparky does not know it."""
         return self.entity_description.value_fn(self.coordinator.data)
+
+
+class SparkyStreamSensor(SparkyEntity[SummaryCoordinator], BinarySensorEntity):
+    """On while the stream of notices from Sparky is open."""
+
+    entity_description = STREAM
+
+    def __init__(
+        self, coordinator: SummaryCoordinator, entry: SparkyConfigEntry
+    ) -> None:
+        """Set up the connection sensor."""
+        super().__init__(coordinator, entry, STREAM.key)
+        self._entry = entry
+
+    @property
+    def available(self) -> bool:
+        """Stay available: the sensor reports the stream, not the summary."""
+        return True
+
+    @property
+    def is_on(self) -> bool:
+        """Return True while the stream is open."""
+        return self._entry.runtime_data.stream.connected
+
+    async def async_added_to_hass(self) -> None:
+        """Follow the stream's connection."""
+        await super().async_added_to_hass()
+        self.async_on_remove(
+            async_dispatcher_connect(
+                self.hass,
+                signal_connection(self._entry.entry_id),
+                self.async_write_ha_state,
+            )
+        )
 
 
 class SparkyHostProblem(SparkyEntity[SlowCoordinator], BinarySensorEntity):
