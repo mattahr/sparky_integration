@@ -2,9 +2,11 @@
 
 from __future__ import annotations
 
+import copy
+
 from freezegun.api import FrozenDateTimeFactory
 from homeassistant.components.sensor import SensorDeviceClass, SensorStateClass
-from homeassistant.config_entries import SOURCE_REAUTH
+from homeassistant.config_entries import SOURCE_REAUTH, ConfigEntryState
 from homeassistant.const import (
     ATTR_DEVICE_CLASS,
     ATTR_UNIT_OF_MEASUREMENT,
@@ -18,7 +20,7 @@ from pytest_homeassistant.common import MockConfigEntry
 
 from custom_components.sparky.const import DOMAIN
 
-from .fake_sparky import SPARKY_ID, FakeSparky
+from .fake_sparky import KEY_INFO, SPARKY_ID, FakeSparky
 from .helpers import advance, entity_id, state
 
 ATTR_STATE_CLASS = "state_class"
@@ -269,3 +271,48 @@ async def test_unreachable_makes_sensors_unavailable(
     assert state(hass, "sensor", "requests_last_hour").state == STATE_UNAVAILABLE
     await advance(hass, freezer, 31)
     assert state(hass, "sensor", "requests_last_hour").state == "812"
+
+
+@pytest.mark.parametrize(
+    "sparky",
+    [
+        {"name": "sparky.example.org"},
+        {"id": None, "name": "sparky.example.org"},
+        {"id": "0" * 32, "name": "sparky.example.org"},
+    ],
+    ids=["missing", "null", "different"],
+)
+async def test_missing_or_wrong_sparky_id_fails_closed(
+    hass: HomeAssistant,
+    fake_sparky: FakeSparky,
+    entry: MockConfigEntry,
+    freezer: FrozenDateTimeFactory,
+    sparky: dict[str, str | None],
+) -> None:
+    """Only this Sparky's id is accepted, at setup and later; then all stops."""
+    answer = copy.deepcopy(KEY_INFO) | {"sparky": sparky}
+    fake_sparky.state.key_answer = answer
+    entry.add_to_hass(hass)
+    assert not await hass.config_entries.async_setup(entry.entry_id)
+    await hass.async_block_till_done()
+    assert entry.state is ConfigEntryState.SETUP_ERROR
+    assert entry.error_reason_translation_key == "wrong_sparky"
+    assert "another Sparky" in (entry.reason or "")
+    assert fake_sparky.state.calls("/api/v1/summary") == []
+
+    # Later: the same Sparky first, then an answer without its id.
+    fake_sparky.state.key_answer = None
+    assert await hass.config_entries.async_reload(entry.entry_id)
+    await hass.async_block_till_done()
+    assert entry.state is ConfigEntryState.LOADED
+    fake_sparky.state.key_answer = answer
+    await entry.runtime_data.slow.async_refresh()
+    await hass.async_block_till_done()
+    assert entry.state is ConfigEntryState.SETUP_ERROR
+    assert entry.error_reason_translation_key == "wrong_sparky"
+
+    # Nothing keeps polling, and no stream stays open.
+    seen = len(fake_sparky.state.requests)
+    await advance(hass, freezer, 600)
+    assert len(fake_sparky.state.requests) == seen
+    assert fake_sparky.state.streams == []

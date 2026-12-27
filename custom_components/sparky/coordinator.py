@@ -7,6 +7,7 @@ from datetime import datetime, timedelta
 import logging
 from typing import TYPE_CHECKING, Any
 
+from homeassistant.config_entries import ConfigEntryState
 from homeassistant.core import HomeAssistant, callback
 from homeassistant.exceptions import ConfigEntryAuthFailed, ConfigEntryError
 from homeassistant.helpers import device_registry as dr
@@ -22,6 +23,7 @@ from .api import (
     SparkyKeyBlocked,
     SparkyRateLimited,
     SparkyUnavailable,
+    sparky_id,
 )
 from .const import (
     AUTH_RETRY_DELAY,
@@ -232,9 +234,15 @@ class SlowCoordinator(SparkyCoordinator[SlowData]):
 
     async def _async_fetch(self) -> SlowData:
         key_info = await self.client.key()
-        sparky = key_info.get("sparky")
-        sparky_id = sparky.get("id") if isinstance(sparky, dict) else None
-        if sparky_id is not None and sparky_id != self.config_entry.unique_id:
+        found = sparky_id(key_info)
+        if found is None or found != self.config_entry.unique_id:
+            # Fail closed: an answer without this Sparky's id is another Sparky.
+            # At runtime the reload stops the coordinators and the stream, and
+            # the setup then fails with the same error.
+            if self.config_entry.state is ConfigEntryState.LOADED:
+                self.hass.config_entries.async_schedule_reload(
+                    self.config_entry.entry_id
+                )
             raise ConfigEntryError(
                 translation_domain=DOMAIN, translation_key="wrong_sparky"
             )

@@ -152,6 +152,8 @@ class FakeState:
     level: str = "read_stop"
     sparky_id: str = SPARKY_ID
     sparky_name: str | None = "sparky.example.org"
+    # When set, /api/v1/key answers with exactly this.
+    key_answer: dict[str, Any] | None = None
     summary: dict[str, Any] = field(default_factory=lambda: copy.deepcopy(SUMMARY))
     hosts: dict[str, Any] = field(default_factory=lambda: copy.deepcopy(HOSTS))
     countries: dict[str, Any] = field(default_factory=lambda: copy.deepcopy(COUNTRIES))
@@ -304,6 +306,8 @@ class FakeSparky:
         return await handler(request)
 
     async def _key(self, request: web.Request) -> web.Response:
+        if self.state.key_answer is not None:
+            return web.json_response(self.state.key_answer)
         info = copy.deepcopy(KEY_INFO)
         info["level"] = self.state.level
         info["sparky"] = {"id": self.state.sparky_id, "name": self.state.sparky_name}

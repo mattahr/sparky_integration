@@ -30,8 +30,10 @@ from .api import (
     fetch_certificate_sha256,
     is_ip_url,
     normalize_url,
+    sparky_id,
+    sparky_title,
 )
-from .const import CONF_API_KEY, CONF_FINGERPRINT, CONF_URL, DEFAULT_TITLE, DOMAIN
+from .const import CONF_API_KEY, CONF_FINGERPRINT, CONF_URL, DOMAIN
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -46,22 +48,6 @@ USER_SCHEMA = probatio.Schema(
 )
 REAUTH_SCHEMA = probatio.Schema({probatio.Required(CONF_API_KEY): KEY_FIELD})
 RECONFIGURE_SCHEMA = probatio.Schema({probatio.Required(CONF_URL): URL_FIELD})
-
-
-def sparky_id(key_info: Mapping[str, Any]) -> str | None:
-    """Return Sparky's id from the answer to /api/v1/key."""
-    sparky = key_info.get("sparky")
-    if isinstance(sparky, Mapping) and isinstance(sparky.get("id"), str):
-        return sparky["id"] or None
-    return None
-
-
-def sparky_title(key_info: Mapping[str, Any]) -> str:
-    """Return Sparky's name, or "Sparky" when no name is set."""
-    sparky = key_info.get("sparky")
-    if isinstance(sparky, Mapping) and isinstance(sparky.get("name"), str):
-        return sparky["name"] or DEFAULT_TITLE
-    return DEFAULT_TITLE
 
 
 class SparkyConfigFlow(ConfigFlow, domain=DOMAIN):

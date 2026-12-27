@@ -11,7 +11,7 @@ The key never appears in an exception, in a log line or in a repr.
 from __future__ import annotations
 
 import asyncio
-from collections.abc import AsyncIterator
+from collections.abc import AsyncIterator, Mapping
 import contextlib
 import datetime as dt
 from email.utils import parsedate_to_datetime
@@ -25,7 +25,7 @@ import aiohttp
 from homeassistant.util.ssl import get_default_no_verify_context
 from yarl import URL
 
-from .const import DEFAULT_PORT
+from .const import DEFAULT_PORT, DEFAULT_TITLE
 
 REQUEST_TIMEOUT = 15.0
 # Sparky sends a comment on the stream every 15 seconds.
@@ -144,6 +144,25 @@ def is_ip_url(url: str) -> bool:
     except ValueError:
         return False
     return True
+
+
+def sparky_id(key_info: Mapping[str, Any]) -> str | None:
+    """Return Sparky's id from the answer to /api/v1/key.
+
+    Anything but a non-empty string, including a missing id, gives None.
+    """
+    sparky = key_info.get("sparky")
+    if isinstance(sparky, Mapping) and isinstance(sparky.get("id"), str):
+        return sparky["id"] or None
+    return None
+
+
+def sparky_title(key_info: Mapping[str, Any]) -> str:
+    """Return Sparky's name, or "Sparky" when no name is set."""
+    sparky = key_info.get("sparky")
+    if isinstance(sparky, Mapping) and isinstance(sparky.get("name"), str):
+        return sparky["name"] or DEFAULT_TITLE
+    return DEFAULT_TITLE
 
 
 def format_fingerprint(digest: bytes) -> str:
