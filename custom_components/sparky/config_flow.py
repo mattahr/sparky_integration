@@ -212,7 +212,15 @@ class SparkyConfigFlow(ConfigFlow, domain=DOMAIN):
             step_id=step_id,
             data_schema=self.add_suggested_values_to_schema(schema, self._user_input),
             errors=errors,
+            description_placeholders=URL_EXAMPLES,
         )
+
+
+# Hassfest allows no URLs in the translations, so the examples are placeholders.
+URL_EXAMPLES = {
+    "name_example": "https://sparky.example.org:18444",
+    "ip_example": "https://192.168.1.10:18444",
+}
 
 
 def _parse_url(url: str, errors: dict[str, str]) -> str | None:

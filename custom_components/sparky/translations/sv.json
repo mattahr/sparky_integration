@@ -9,7 +9,7 @@
           "api_key": "API-nyckel"
         },
         "data_description": {
-          "url": "Till exempel https://sparky.example.org:18444 eller https://192.168.1.10:18444. Utan port används 443.",
+          "url": "Till exempel {name_example} eller {ip_example}. Utan port används 443.",
           "api_key": "Nyckeln börjar med sparky_. Sparky visar den bara en gång."
         }
       },
@@ -34,7 +34,7 @@
           "url": "Adress"
         },
         "data_description": {
-          "url": "Till exempel https://sparky.example.org:18444 eller https://192.168.1.10:18444. Utan port används 443."
+          "url": "Till exempel {name_example} eller {ip_example}. Utan port används 443."
         }
       }
     },
@@ -44,7 +44,7 @@
       "cannot_connect": "Sparky svarar inte på adressen.",
       "certificate_mismatch": "Sparkys certifikat stämmer inte. Med ett namn ska certifikatet gälla för namnet, och med en IP-adress ska det ha det bekräftade fingeravtrycket.",
       "https_required": "Sparkys API svarar bara över https.",
-      "invalid_url": "Ange bara https:// med ett namn eller en IPv4-adress och en port, utan sökväg.",
+      "invalid_url": "Ange bara en https-adress med ett namn eller en IPv4-adress och en port, utan sökväg.",
       "unknown": "Oväntat fel. Läs loggen för detaljer."
     },
     "abort": {
