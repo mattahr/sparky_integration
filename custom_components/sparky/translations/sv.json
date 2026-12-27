@@ -233,6 +233,51 @@
     },
     "wrong_sparky": {
       "message": "Adressen leder nu till en annan Sparky. Ändra adressen, eller lägg till den andra Sparky som en ny integration."
+    },
+    "not_loaded": {
+      "message": "Den Sparky är inte inställd, eller är inte igång just nu."
+    },
+    "read_only_key": {
+      "message": "API-nyckeln får bara läsa. Ge den nivån Läsa och stoppa i Sparky under Inställningar › API-nycklar."
+    },
+    "bans_capped": {
+      "message": "Sparky har nått taket på 20 spärrar i timmen från API-nycklar. Försök igen senare."
+    },
+    "sparky_error": {
+      "message": "Sparky kunde inte spärra adressen: {error}"
+    },
+    "refused_private": {
+      "message": "Sparky spärrar inte {address}: det är en privat eller reserverad adress."
+    },
+    "refused_never_ban": {
+      "message": "Sparky spärrar inte {address}: den ligger i ett nät med Spärras aldrig i Sparky."
+    },
+    "refused_control_address": {
+      "message": "Sparky spärrar inte {address}: det är Sparkys kontrolladress."
+    },
+    "refused_cloudflare": {
+      "message": "Sparky spärrar inte {address}: den tillhör Cloudflare."
+    },
+    "refused_own_network": {
+      "message": "Sparky spärrar inte {address}: den ligger i ett av dina egna nät."
+    },
+    "refused_sparky_address": {
+      "message": "Sparky spärrar inte {address}: det är en av Sparkys egna adresser."
+    },
+    "refused_session_address": {
+      "message": "Sparky spärrar inte {address}: Sparky har en öppen session därifrån."
+    },
+    "refused_admin_login": {
+      "message": "Sparky spärrar inte {address}: ägaren eller en admin har loggat in därifrån med båda faktorerna de senaste sju dygnen."
+    },
+    "refused_seen_via_cloudflare": {
+      "message": "Sparky spärrar inte {address}: Sparky har sett den komma via Cloudflare det senaste dygnet, och där kan andra hitta på adressen."
+    },
+    "refused_ipv6": {
+      "message": "Sparky spärrar inte {address}: Sparky spärrar bara IPv4-adresser."
+    },
+    "refused_other": {
+      "message": "Sparky spärrar inte {address}."
     }
   },
   "issues": {
@@ -264,6 +309,30 @@
         "abort": {
           "cannot_connect": "Sparky svarar inte, så certifikatet kan inte läsas.",
           "entry_removed": "Integrationen för Sparky har tagits bort."
+        }
+      }
+    }
+  },
+  "services": {
+    "ban_address": {
+      "name": "Spärra adress",
+      "description": "Spärrar en IPv4-adress i Sparky i ett antal timmar. API-nyckeln behöver nivån Läsa och stoppa.",
+      "fields": {
+        "config_entry_id": {
+          "name": "Sparky",
+          "description": "Den Sparky som spärrar adressen."
+        },
+        "address": {
+          "name": "Adress",
+          "description": "IPv4-adressen som ska spärras. Sparky spärrar aldrig ett helt nät och vägrar spärra sina egna och dina egna adresser."
+        },
+        "hours": {
+          "name": "Timmar",
+          "description": "Hur länge spärren gäller, 1–168 timmar."
+        },
+        "reason": {
+          "name": "Anledning",
+          "description": "Visas med spärren i Sparky. Högst 200 tecken."
         }
       }
     }

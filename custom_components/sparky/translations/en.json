@@ -233,6 +233,51 @@
     },
     "wrong_sparky": {
       "message": "The address now leads to another Sparky. Reconfigure the address, or add the other Sparky as a new integration."
+    },
+    "not_loaded": {
+      "message": "That Sparky is not set up, or is not running right now."
+    },
+    "read_only_key": {
+      "message": "The API key may only read. Give it the level Read and stop in Sparky under Settings › API keys."
+    },
+    "bans_capped": {
+      "message": "Sparky has reached its cap of 20 bans an hour from API keys. Try again later."
+    },
+    "sparky_error": {
+      "message": "Sparky could not ban the address: {error}"
+    },
+    "refused_private": {
+      "message": "Sparky will not ban {address}: it is a private or reserved address."
+    },
+    "refused_never_ban": {
+      "message": "Sparky will not ban {address}: it is in a network marked Never ban in Sparky."
+    },
+    "refused_control_address": {
+      "message": "Sparky will not ban {address}: it is Sparky's control address."
+    },
+    "refused_cloudflare": {
+      "message": "Sparky will not ban {address}: it belongs to Cloudflare."
+    },
+    "refused_own_network": {
+      "message": "Sparky will not ban {address}: it is in one of your own networks."
+    },
+    "refused_sparky_address": {
+      "message": "Sparky will not ban {address}: it is one of Sparky's own addresses."
+    },
+    "refused_session_address": {
+      "message": "Sparky will not ban {address}: Sparky has an open session from it."
+    },
+    "refused_admin_login": {
+      "message": "Sparky will not ban {address}: the owner or an admin signed in from it with both factors in the last seven days."
+    },
+    "refused_seen_via_cloudflare": {
+      "message": "Sparky will not ban {address}: Sparky has seen it come through Cloudflare in the last day, and there others can make up the address."
+    },
+    "refused_ipv6": {
+      "message": "Sparky will not ban {address}: Sparky bans IPv4 addresses only."
+    },
+    "refused_other": {
+      "message": "Sparky will not ban {address}."
     }
   },
   "issues": {
@@ -264,6 +309,30 @@
         "abort": {
           "cannot_connect": "Cannot reach Sparky to read its certificate.",
           "entry_removed": "The Sparky integration has been removed."
+        }
+      }
+    }
+  },
+  "services": {
+    "ban_address": {
+      "name": "Ban address",
+      "description": "Bans one IPv4 address in Sparky for a number of hours. The API key needs the level Read and stop.",
+      "fields": {
+        "config_entry_id": {
+          "name": "Sparky",
+          "description": "The Sparky that bans the address."
+        },
+        "address": {
+          "name": "Address",
+          "description": "The IPv4 address to ban. Sparky never bans a network, and refuses its own and your own addresses."
+        },
+        "hours": {
+          "name": "Hours",
+          "description": "How long the ban lasts, 1–168 hours."
+        },
+        "reason": {
+          "name": "Reason",
+          "description": "Shown with the ban in Sparky. At most 200 characters."
         }
       }
     }

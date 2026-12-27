@@ -6,22 +6,33 @@ from typing import Any
 
 from homeassistant.const import Platform
 from homeassistant.core import HomeAssistant, callback
+from homeassistant.helpers import config_validation as cv
 from homeassistant.helpers.aiohttp_client import async_get_clientsession
 from homeassistant.helpers.dispatcher import async_dispatcher_send
+from homeassistant.helpers.typing import ConfigType
 
 from .api import SparkyClient
-from .const import CONF_API_KEY, CONF_FINGERPRINT, CONF_URL
+from .const import CONF_API_KEY, CONF_FINGERPRINT, CONF_URL, DOMAIN
 from .coordinator import DATA_AUTH, SlowCoordinator, SummaryCoordinator
 from .event import signal_notice
 from .models import SparkyConfigEntry, SparkyData
+from .services import async_setup_services
 from .stream import NoticeStream, notice_store
 
 __all__ = ["SparkyConfigEntry", "SparkyData"]
 
 PLATFORMS: list[Platform] = [Platform.BINARY_SENSOR, Platform.EVENT, Platform.SENSOR]
 
+CONFIG_SCHEMA = cv.config_entry_only_config_schema(DOMAIN)
+
 # The kinds of `changed` that make the summary be read at once.
 FAST_REFRESH_KINDS = frozenset({"status", "bans", "traffic"})
+
+
+async def async_setup(hass: HomeAssistant, config: ConfigType) -> bool:
+    """Register the services, so they are there without a loaded entry."""
+    async_setup_services(hass)
+    return True
 
 
 async def async_setup_entry(hass: HomeAssistant, entry: SparkyConfigEntry) -> bool:

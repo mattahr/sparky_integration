@@ -108,5 +108,10 @@
         }
       }
     }
+  },
+  "services": {
+    "ban_address": {
+      "service": "mdi:shield-lock"
+    }
   }
 }

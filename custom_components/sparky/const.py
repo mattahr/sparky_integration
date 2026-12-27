@@ -41,3 +41,32 @@ BLOCKED_RETRY_DELAY: Final = 300.0
 
 # The page size when catching up on notices.
 NOTICE_PAGE: Final = 200
+
+# The service that bans an address, and its fields.
+SERVICE_BAN_ADDRESS: Final = "ban_address"
+ATTR_CONFIG_ENTRY_ID: Final = "config_entry_id"
+ATTR_ADDRESS: Final = "address"
+ATTR_HOURS: Final = "hours"
+ATTR_REASON: Final = "reason"
+DEFAULT_BAN_HOURS: Final = 4
+MAX_BAN_HOURS: Final = 168
+MAX_BAN_REASON: Final = 200
+
+# The level of a key that may only read.
+LEVEL_READ: Final = "read"
+
+# Sparky's reasons for refusing a ban; each has a text of its own.
+REFUSAL_REASONS: Final = frozenset(
+    {
+        "private",
+        "never_ban",
+        "control_address",
+        "cloudflare",
+        "own_network",
+        "sparky_address",
+        "session_address",
+        "admin_login",
+        "seen_via_cloudflare",
+        "ipv6",
+    }
+)
