@@ -1,0 +1,245 @@
+"""The two coordinators: the summary, and the slower hosts and countries."""
+
+from __future__ import annotations
+
+from dataclasses import dataclass, field
+from datetime import datetime, timedelta
+import logging
+from typing import TYPE_CHECKING, Any
+
+from homeassistant.core import HomeAssistant, callback
+from homeassistant.exceptions import ConfigEntryAuthFailed, ConfigEntryError
+from homeassistant.helpers import device_registry as dr
+from homeassistant.helpers.debounce import Debouncer
+from homeassistant.helpers.update_coordinator import DataUpdateCoordinator, UpdateFailed
+from homeassistant.util import dt as dt_util
+from homeassistant.util.hass_dict import HassKey
+
+from .api import (
+    SparkyAuthError,
+    SparkyClient,
+    SparkyError,
+    SparkyKeyBlocked,
+    SparkyRateLimited,
+    SparkyUnavailable,
+)
+from .const import (
+    AUTH_RETRY_DELAY,
+    BLOCKED_RETRY_DELAY,
+    DOMAIN,
+    FAST_REFRESH_COOLDOWN,
+    SLOW_INTERVAL,
+    SUMMARY_INTERVAL,
+)
+
+if TYPE_CHECKING:
+    from .models import SparkyConfigEntry, SparkyData
+
+_LOGGER = logging.getLogger(__name__)
+
+DATA_AUTH: HassKey[dict[str, AuthRetry]] = HassKey(f"{DOMAIN}_auth")
+
+
+@dataclass
+class AuthRetry:
+    """Remember a 401, so that a second one 30 s later asks for a new key.
+
+    It lives outside the config entry's runtime data, so that it also
+    counts across retries of the setup.
+    """
+
+    first_failure: datetime | None = field(default=None)
+
+    def failed(self) -> bool:
+        """Note a 401, and return True when it is time for a new key."""
+        now = dt_util.utcnow()
+        if self.first_failure is None:
+            self.first_failure = now
+            return False
+        return now - self.first_failure >= timedelta(seconds=AUTH_RETRY_DELAY - 1)
+
+    def wait(self) -> float:
+        """Return how long until the key is tried again."""
+        if self.first_failure is None:
+            return AUTH_RETRY_DELAY
+        passed = (dt_util.utcnow() - self.first_failure).total_seconds()
+        return max(AUTH_RETRY_DELAY - passed, 1.0)
+
+    def succeeded(self) -> None:
+        """Forget the 401: the key works."""
+        self.first_failure = None
+
+
+def auth_retry(hass: HomeAssistant, entry_id: str) -> AuthRetry:
+    """Return the 401 memory of an entry."""
+    return hass.data.setdefault(DATA_AUTH, {}).setdefault(entry_id, AuthRetry())
+
+
+@dataclass
+class SlowData:
+    """The answers that change slowly."""
+
+    hosts: dict[str, Any]
+    countries: dict[str, Any]
+
+
+class SparkyCoordinator[DataT](DataUpdateCoordinator[DataT]):
+    """A coordinator that turns Sparky's errors into Home Assistant's."""
+
+    config_entry: SparkyConfigEntry
+
+    def __init__(
+        self,
+        hass: HomeAssistant,
+        entry: SparkyConfigEntry,
+        client: SparkyClient,
+        *,
+        name: str,
+        update_interval: timedelta,
+        request_refresh_debouncer: Debouncer | None = None,
+    ) -> None:
+        """Set up the coordinator for one entry."""
+        super().__init__(
+            hass,
+            _LOGGER,
+            config_entry=entry,
+            name=name,
+            update_interval=update_interval,
+            request_refresh_debouncer=request_refresh_debouncer,
+            always_update=False,
+        )
+        self.client = client
+        self._auth = auth_retry(hass, entry.entry_id)
+        self._quiet_until: datetime | None = None
+
+    async def _async_fetch(self) -> DataT:
+        raise NotImplementedError
+
+    async def _async_update_data(self) -> DataT:
+        try:
+            data = await self._async_fetch()
+        except SparkyAuthError as err:
+            if self._auth.failed():
+                raise ConfigEntryAuthFailed(
+                    translation_domain=DOMAIN, translation_key="auth_failed"
+                ) from err
+            raise UpdateFailed(
+                translation_domain=DOMAIN,
+                translation_key="auth_retry",
+                retry_after=self._auth.wait(),
+            ) from err
+        except SparkyRateLimited as err:
+            self._quiet(err.retry_after)
+            raise UpdateFailed(
+                translation_domain=DOMAIN,
+                translation_key="rate_limited",
+                translation_placeholders={"seconds": str(round(err.retry_after))},
+                retry_after=err.retry_after,
+            ) from err
+        except SparkyKeyBlocked as err:
+            self._quiet(BLOCKED_RETRY_DELAY)
+            raise UpdateFailed(
+                translation_domain=DOMAIN,
+                translation_key="key_blocked",
+                translation_placeholders={"code": err.code},
+                retry_after=BLOCKED_RETRY_DELAY,
+            ) from err
+        except SparkyUnavailable as err:
+            raise UpdateFailed(
+                translation_domain=DOMAIN,
+                translation_key="unavailable",
+                translation_placeholders={"code": err.code},
+            ) from err
+        except SparkyError as err:
+            raise UpdateFailed(
+                translation_domain=DOMAIN,
+                translation_key="update_failed",
+                translation_placeholders={"error": err.message},
+            ) from err
+        self._auth.succeeded()
+        self._quiet_until = None
+        return data
+
+    def _quiet(self, seconds: float) -> None:
+        self._quiet_until = dt_util.utcnow() + timedelta(seconds=seconds)
+
+    @property
+    def quiet(self) -> bool:
+        """True while Sparky has asked to wait."""
+        return self._quiet_until is not None and dt_util.utcnow() < self._quiet_until
+
+
+class SummaryCoordinator(SparkyCoordinator[dict[str, Any]]):
+    """Read /api/v1/summary every 30 s, and sooner when the stream says so."""
+
+    def __init__(
+        self, hass: HomeAssistant, entry: SparkyConfigEntry, client: SparkyClient
+    ) -> None:
+        """Set up the summary updates."""
+        super().__init__(
+            hass,
+            entry,
+            client,
+            name=f"{DOMAIN} summary",
+            update_interval=SUMMARY_INTERVAL,
+            request_refresh_debouncer=Debouncer(
+                hass, _LOGGER, cooldown=FAST_REFRESH_COOLDOWN, immediate=True
+            ),
+        )
+
+    async def _async_fetch(self) -> dict[str, Any]:
+        summary = await self.client.summary()
+        self._update_device_version(summary.get("version"))
+        return summary
+
+    async def request_fast_refresh(self) -> None:
+        """Read the summary soon, at most once every 5 s."""
+        if self.quiet:
+            return
+        await self.async_request_refresh()
+
+    @callback
+    def _update_device_version(self, version: Any) -> None:
+        if not isinstance(version, str) or self.config_entry.unique_id is None:
+            return
+        registry = dr.async_get(self.hass)
+        device = registry.async_get_device_by_identifier(
+            (DOMAIN, self.config_entry.unique_id), self.config_entry.entry_id
+        )
+        if device is not None and device.sw_version != version:
+            registry.async_update_device(device.id, sw_version=version)
+
+
+class SlowCoordinator(SparkyCoordinator[SlowData]):
+    """Read the key, the hosts and the countries every 5 minutes."""
+
+    def __init__(
+        self,
+        hass: HomeAssistant,
+        entry: SparkyConfigEntry,
+        client: SparkyClient,
+        data: SparkyData,
+    ) -> None:
+        """Set up the slow updates; the key's answer goes to `data.key_info`."""
+        super().__init__(
+            hass,
+            entry,
+            client,
+            name=f"{DOMAIN} hosts and countries",
+            update_interval=SLOW_INTERVAL,
+        )
+        self._runtime = data
+
+    async def _async_fetch(self) -> SlowData:
+        key_info = await self.client.key()
+        sparky = key_info.get("sparky")
+        sparky_id = sparky.get("id") if isinstance(sparky, dict) else None
+        if sparky_id is not None and sparky_id != self.config_entry.unique_id:
+            raise ConfigEntryError(
+                translation_domain=DOMAIN, translation_key="wrong_sparky"
+            )
+        self._runtime.key_info = key_info
+        return SlowData(
+            hosts=await self.client.hosts("1h"),
+            countries=await self.client.countries("1d"),
+        )

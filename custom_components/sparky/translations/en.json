@@ -53,5 +53,145 @@
       "reauth_successful": "The new key works.",
       "reconfigure_successful": "The new address works."
     }
+  },
+  "entity": {
+    "binary_sensor": {
+      "protection": {
+        "name": "Protection"
+      },
+      "internet_traffic": {
+        "name": "Traffic from the internet"
+      },
+      "component_panel": {
+        "name": "Panel"
+      },
+      "component_edge_internal": {
+        "name": "Internal edge"
+      },
+      "component_edge_external": {
+        "name": "External edge"
+      },
+      "component_crowdsec": {
+        "name": "CrowdSec"
+      },
+      "component_appsec": {
+        "name": "AppSec"
+      },
+      "component_authelia": {
+        "name": "Authelia"
+      },
+      "host_problem": {
+        "name": "{host} problem",
+        "state_attributes": {
+          "no_answer": {
+            "name": "No answer"
+          },
+          "app_errors": {
+            "name": "App errors"
+          },
+          "last": {
+            "name": "Last problem"
+          }
+        }
+      }
+    },
+    "sensor": {
+      "requests_last_hour": {
+        "name": "Requests last hour",
+        "unit_of_measurement": "requests"
+      },
+      "stopped_last_hour": {
+        "name": "Stopped last hour",
+        "unit_of_measurement": "requests"
+      },
+      "server_errors_last_hour": {
+        "name": "Server errors last hour",
+        "unit_of_measurement": "requests"
+      },
+      "signed_in_last_hour": {
+        "name": "Signed-in requests last hour",
+        "unit_of_measurement": "requests"
+      },
+      "response_time_p95": {
+        "name": "Response time p95"
+      },
+      "active_bans": {
+        "name": "Active bans",
+        "unit_of_measurement": "bans",
+        "state_attributes": {
+          "by_origin": {
+            "name": "By origin"
+          }
+        }
+      },
+      "certificates_expiring": {
+        "name": "Certificates expiring soon",
+        "unit_of_measurement": "certificates"
+      },
+      "certificates_failing": {
+        "name": "Certificates not renewing",
+        "unit_of_measurement": "certificates"
+      },
+      "next_certificate_expiry": {
+        "name": "Next certificate expiry"
+      },
+      "hosts_with_problems": {
+        "name": "Hosts with problems",
+        "unit_of_measurement": "hosts"
+      },
+      "unread_notices": {
+        "name": "Unread notices",
+        "unit_of_measurement": "notices"
+      },
+      "unread_critical_notices": {
+        "name": "Unread critical notices",
+        "unit_of_measurement": "notices"
+      },
+      "last_backup": {
+        "name": "Last backup"
+      },
+      "disk_free": {
+        "name": "Free disk space"
+      },
+      "countries_last_day": {
+        "name": "Countries last day",
+        "unit_of_measurement": "countries",
+        "state_attributes": {
+          "top": {
+            "name": "Top countries"
+          }
+        }
+      },
+      "host_requests": {
+        "name": "{host} requests",
+        "unit_of_measurement": "requests"
+      },
+      "host_response_time_p95": {
+        "name": "{host} response time p95"
+      }
+    }
+  },
+  "exceptions": {
+    "auth_retry": {
+      "message": "Sparky did not accept the key. It is tried again in 30 seconds."
+    },
+    "auth_failed": {
+      "message": "Sparky still does not accept the key. Enter a new key."
+    },
+    "rate_limited": {
+      "message": "Sparky asks to wait {seconds} seconds before the next request."
+    },
+    "key_blocked": {
+      "message": "Sparky has blocked the key ({code}). It is tried again in 5 minutes."
+    },
+    "unavailable": {
+      "message": "Sparky is not available right now ({code})."
+    },
+    "update_failed": {
+      "message": "Cannot read from Sparky: {error}"
+    },
+    "wrong_sparky": {
+      "message": "The address now leads to another Sparky. Reconfigure the address, or add the other Sparky as a new integration."
+    }
   }
 }

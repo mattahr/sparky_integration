@@ -53,5 +53,145 @@
       "reauth_successful": "Den nya nyckeln fungerar.",
       "reconfigure_successful": "Den nya adressen fungerar."
     }
+  },
+  "entity": {
+    "binary_sensor": {
+      "protection": {
+        "name": "Skyddet"
+      },
+      "internet_traffic": {
+        "name": "Trafik från internet"
+      },
+      "component_panel": {
+        "name": "Panel"
+      },
+      "component_edge_internal": {
+        "name": "Intern edge"
+      },
+      "component_edge_external": {
+        "name": "Extern edge"
+      },
+      "component_crowdsec": {
+        "name": "CrowdSec"
+      },
+      "component_appsec": {
+        "name": "AppSec"
+      },
+      "component_authelia": {
+        "name": "Authelia"
+      },
+      "host_problem": {
+        "name": "{host} problem",
+        "state_attributes": {
+          "no_answer": {
+            "name": "Inget svar"
+          },
+          "app_errors": {
+            "name": "Fel i appen"
+          },
+          "last": {
+            "name": "Senaste problemet"
+          }
+        }
+      }
+    },
+    "sensor": {
+      "requests_last_hour": {
+        "name": "Förfrågningar senaste timmen",
+        "unit_of_measurement": "förfrågningar"
+      },
+      "stopped_last_hour": {
+        "name": "Stoppade senaste timmen",
+        "unit_of_measurement": "förfrågningar"
+      },
+      "server_errors_last_hour": {
+        "name": "Serverfel senaste timmen",
+        "unit_of_measurement": "förfrågningar"
+      },
+      "signed_in_last_hour": {
+        "name": "Inloggade förfrågningar senaste timmen",
+        "unit_of_measurement": "förfrågningar"
+      },
+      "response_time_p95": {
+        "name": "Svarstid p95"
+      },
+      "active_bans": {
+        "name": "Aktiva spärrar",
+        "unit_of_measurement": "spärrar",
+        "state_attributes": {
+          "by_origin": {
+            "name": "Per ursprung"
+          }
+        }
+      },
+      "certificates_expiring": {
+        "name": "Certifikat som snart går ut",
+        "unit_of_measurement": "certifikat"
+      },
+      "certificates_failing": {
+        "name": "Certifikat som inte förnyas",
+        "unit_of_measurement": "certifikat"
+      },
+      "next_certificate_expiry": {
+        "name": "Nästa certifikat går ut"
+      },
+      "hosts_with_problems": {
+        "name": "Hostar med problem",
+        "unit_of_measurement": "hostar"
+      },
+      "unread_notices": {
+        "name": "Olästa notiser",
+        "unit_of_measurement": "notiser"
+      },
+      "unread_critical_notices": {
+        "name": "Olästa kritiska notiser",
+        "unit_of_measurement": "notiser"
+      },
+      "last_backup": {
+        "name": "Senaste säkerhetskopian"
+      },
+      "disk_free": {
+        "name": "Ledigt på disken"
+      },
+      "countries_last_day": {
+        "name": "Länder senaste dygnet",
+        "unit_of_measurement": "länder",
+        "state_attributes": {
+          "top": {
+            "name": "Största länderna"
+          }
+        }
+      },
+      "host_requests": {
+        "name": "{host} förfrågningar",
+        "unit_of_measurement": "förfrågningar"
+      },
+      "host_response_time_p95": {
+        "name": "{host} svarstid p95"
+      }
+    }
+  },
+  "exceptions": {
+    "auth_retry": {
+      "message": "Sparky godtog inte nyckeln. Den prövas igen om 30 sekunder."
+    },
+    "auth_failed": {
+      "message": "Sparky godtar fortfarande inte nyckeln. Ange en ny nyckel."
+    },
+    "rate_limited": {
+      "message": "Sparky ber om {seconds} sekunders väntan före nästa anrop."
+    },
+    "key_blocked": {
+      "message": "Sparky har spärrat nyckeln ({code}). Den prövas igen om 5 minuter."
+    },
+    "unavailable": {
+      "message": "Sparky är inte tillgänglig just nu ({code})."
+    },
+    "update_failed": {
+      "message": "Kan inte läsa från Sparky: {error}"
+    },
+    "wrong_sparky": {
+      "message": "Adressen leder nu till en annan Sparky. Ändra adressen, eller lägg till den andra Sparky som en ny integration."
+    }
   }
 }

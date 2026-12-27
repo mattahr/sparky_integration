@@ -1,0 +1,92 @@
+{
+  "entity": {
+    "binary_sensor": {
+      "protection": {
+        "default": "mdi:shield-check",
+        "state": {
+          "on": "mdi:shield-alert"
+        }
+      },
+      "internet_traffic": {
+        "default": "mdi:web",
+        "state": {
+          "off": "mdi:web-off"
+        }
+      },
+      "component_panel": {
+        "default": "mdi:view-dashboard"
+      },
+      "component_edge_internal": {
+        "default": "mdi:router"
+      },
+      "component_edge_external": {
+        "default": "mdi:router-network"
+      },
+      "component_crowdsec": {
+        "default": "mdi:shield-bug"
+      },
+      "component_appsec": {
+        "default": "mdi:application-brackets"
+      },
+      "component_authelia": {
+        "default": "mdi:account-lock"
+      },
+      "host_problem": {
+        "default": "mdi:server",
+        "state": {
+          "on": "mdi:server-off"
+        }
+      }
+    },
+    "sensor": {
+      "requests_last_hour": {
+        "default": "mdi:swap-horizontal"
+      },
+      "stopped_last_hour": {
+        "default": "mdi:hand-back-left"
+      },
+      "server_errors_last_hour": {
+        "default": "mdi:alert-circle"
+      },
+      "signed_in_last_hour": {
+        "default": "mdi:account-check"
+      },
+      "response_time_p95": {
+        "default": "mdi:timer-outline"
+      },
+      "active_bans": {
+        "default": "mdi:cancel"
+      },
+      "certificates_expiring": {
+        "default": "mdi:certificate"
+      },
+      "certificates_failing": {
+        "default": "mdi:certificate-outline"
+      },
+      "next_certificate_expiry": {
+        "default": "mdi:calendar-clock"
+      },
+      "hosts_with_problems": {
+        "default": "mdi:server-network-off"
+      },
+      "unread_notices": {
+        "default": "mdi:bell"
+      },
+      "unread_critical_notices": {
+        "default": "mdi:bell-alert"
+      },
+      "last_backup": {
+        "default": "mdi:backup-restore"
+      },
+      "countries_last_day": {
+        "default": "mdi:earth"
+      },
+      "host_requests": {
+        "default": "mdi:swap-horizontal"
+      },
+      "host_response_time_p95": {
+        "default": "mdi:timer-outline"
+      }
+    }
+  }
+}

@@ -1,0 +1,169 @@
+"""Binary sensors for Sparky's status."""
+
+from __future__ import annotations
+
+from collections.abc import Callable
+from dataclasses import dataclass
+from typing import Any
+
+from homeassistant.components.binary_sensor import (
+    BinarySensorDeviceClass,
+    BinarySensorEntity,
+    BinarySensorEntityDescription,
+)
+from homeassistant.core import HomeAssistant, callback
+from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
+
+from .coordinator import SlowCoordinator, SummaryCoordinator
+from .entity import SparkyEntity, as_bool, as_number, as_time, dig
+from .models import SparkyConfigEntry
+from .sensor import host_rows
+
+PARALLEL_UPDATES = 0
+
+COMPONENTS = (
+    "panel",
+    "edge_internal",
+    "edge_external",
+    "crowdsec",
+    "appsec",
+    "authelia",
+)
+
+
+@dataclass(frozen=True, kw_only=True)
+class SparkyBinarySensorDescription(BinarySensorEntityDescription):
+    """A binary sensor read from the summary."""
+
+    value_fn: Callable[[dict[str, Any]], bool | None]
+
+
+def _not(value: bool | None) -> bool | None:
+    return None if value is None else not value
+
+
+def _component(name: str) -> SparkyBinarySensorDescription:
+    return SparkyBinarySensorDescription(
+        key=f"component_{name}",
+        translation_key=f"component_{name}",
+        device_class=BinarySensorDeviceClass.RUNNING,
+        value_fn=lambda data: as_bool(dig(data, "components", name, "ok")),
+    )
+
+
+SUMMARY_BINARY_SENSORS: tuple[SparkyBinarySensorDescription, ...] = (
+    SparkyBinarySensorDescription(
+        key="protection",
+        translation_key="protection",
+        device_class=BinarySensorDeviceClass.PROBLEM,
+        value_fn=lambda data: _not(as_bool(dig(data, "protection_ok"))),
+    ),
+    SparkyBinarySensorDescription(
+        key="internet_traffic",
+        translation_key="internet_traffic",
+        value_fn=lambda data: as_bool(dig(data, "internet_on")),
+    ),
+    *(_component(name) for name in COMPONENTS),
+)
+
+HOST_PROBLEM = BinarySensorEntityDescription(
+    key="problem",
+    translation_key="host_problem",
+    device_class=BinarySensorDeviceClass.PROBLEM,
+    entity_registry_enabled_default=False,
+)
+
+
+async def async_setup_entry(
+    hass: HomeAssistant,
+    entry: SparkyConfigEntry,
+    async_add_entities: AddConfigEntryEntitiesCallback,
+) -> None:
+    """Add Sparky's binary sensors, and one per host as hosts appear."""
+    data = entry.runtime_data
+    async_add_entities(
+        SparkyBinarySensor(data.summary, entry, description)
+        for description in SUMMARY_BINARY_SENSORS
+    )
+
+    known: set[int] = set()
+
+    @callback
+    def _add_hosts() -> None:
+        rows = host_rows(data.slow.data)
+        new = [host_id for host_id in rows if host_id not in known]
+        known.update(new)
+        async_add_entities(
+            SparkyHostProblem(data.slow, entry, host_id, rows[host_id])
+            for host_id in new
+        )
+
+    _add_hosts()
+    entry.async_on_unload(data.slow.async_add_listener(_add_hosts))
+
+
+class SparkyBinarySensor(SparkyEntity[SummaryCoordinator], BinarySensorEntity):
+    """A binary sensor read from the summary."""
+
+    entity_description: SparkyBinarySensorDescription
+
+    def __init__(
+        self,
+        coordinator: SummaryCoordinator,
+        entry: SparkyConfigEntry,
+        description: SparkyBinarySensorDescription,
+    ) -> None:
+        """Set up the binary sensor."""
+        super().__init__(coordinator, entry, description.key)
+        self.entity_description = description
+
+    @property
+    def is_on(self) -> bool | None:
+        """Return the state, or None when Sparky does not know it."""
+        return self.entity_description.value_fn(self.coordinator.data)
+
+
+class SparkyHostProblem(SparkyEntity[SlowCoordinator], BinarySensorEntity):
+    """On when a host has had problems in the last hour."""
+
+    entity_description = HOST_PROBLEM
+
+    def __init__(
+        self,
+        coordinator: SlowCoordinator,
+        entry: SparkyConfigEntry,
+        host_id: int,
+        row: dict[str, Any],
+    ) -> None:
+        """Set up the problem sensor for one host."""
+        super().__init__(coordinator, entry, f"host_{host_id}_problem")
+        self._host_id = host_id
+        self._attr_translation_placeholders = {"host": row["name"]}
+
+    @property
+    def _problem(self) -> Any:
+        row = host_rows(self.coordinator.data).get(self._host_id)
+        return row.get("problem") if row else None
+
+    @property
+    def available(self) -> bool:
+        """Return False when the host is gone from Sparky."""
+        return super().available and self._host_id in host_rows(self.coordinator.data)
+
+    @property
+    def is_on(self) -> bool:
+        """Return True when the host has a problem."""
+        return isinstance(self._problem, dict)
+
+    @property
+    def extra_state_attributes(self) -> dict[str, Any] | None:
+        """Return the counts of the problem."""
+        problem = self._problem
+        if not isinstance(problem, dict):
+            return None
+        last = as_time(problem.get("last"))
+        return {
+            "no_answer": as_number(problem.get("no_answer")),
+            "app_errors": as_number(problem.get("app_errors")),
+            "last": last.isoformat() if last else None,
+        }
