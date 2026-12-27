@@ -1,0 +1,113 @@
+blueprint:
+  name: Sparky - ban the address in a notice
+  description: >-
+    Bans the address in a notice from Sparky, through the service
+    sparky.ban_address. You choose the lowest level, the kinds of notice
+    and how many hours the ban lasts.
+
+
+    Only live notices count: a notice that Home Assistant fetched afterwards,
+    for example after a restart, never bans. Notices without an address and
+    test notices are skipped. Sparky still refuses to ban your own networks,
+    the addresses you are signed in from and addresses seen through
+    Cloudflare. The API key needs the level Read and stop.
+  domain: automation
+  source_url: https://github.com/mattahr/sparky_integration/blob/main/blueprints/automation/sparky/ban_on_notice.yaml
+  homeassistant:
+    min_version: "2026.11.0"
+  input:
+    notices:
+      name: Notices
+      description: The Notices entity of your Sparky.
+      selector:
+        entity:
+          filter:
+            - integration: sparky
+              domain: event
+    min_level:
+      name: Lowest level
+      description: Notices below this level do not ban.
+      default: warning
+      selector:
+        select:
+          options:
+            - label: Info
+              value: info
+            - label: Warning
+              value: warning
+            - label: Critical
+              value: critical
+    kinds:
+      name: Kinds
+      description: >-
+        Only notices of these kinds ban. Leave it empty for every kind that
+        carries an address.
+      default: []
+      selector:
+        select:
+          multiple: true
+          custom_value: true
+          options:
+            - anomaly
+            - guess_banned
+            - home_banned
+            - api_key_wrong_address
+            - appsec_many_stops
+            - websocket_refused
+    hours:
+      name: Hours
+      description: How long the ban lasts.
+      default: 4
+      selector:
+        number:
+          min: 1
+          max: 168
+          step: 1
+          mode: box
+          unit_of_measurement: h
+    reason:
+      name: Reason
+      description: Shown with the ban in Sparky. At most 200 characters.
+      default: Home Assistant
+      selector:
+        text:
+
+mode: queued
+max: 20
+
+triggers:
+  - trigger: event.received
+    target:
+      entity_id: !input notices
+    options:
+      event_type:
+        - info
+        - warning
+        - critical
+
+variables:
+  min_level: !input min_level
+  kinds: !input kinds
+  levels:
+    - info
+    - warning
+    - critical
+  notice: "{{ trigger.to_state.attributes }}"
+
+conditions:
+  - condition: template
+    value_template: >-
+      {{ not notice.replayed
+         and not notice.test
+         and notice.address is string and notice.address != ''
+         and notice.event_type in levels
+         and levels.index(notice.event_type) >= levels.index(min_level)
+         and (kinds | length == 0 or notice.kind in kinds) }}
+
+actions:
+  - action: sparky.ban_address
+    data:
+      config_entry_id: "{{ config_entry_id(trigger.entity_id) }}"
+      address: "{{ notice.address }}"
+      hours: !input hours
+      reason: !input reason

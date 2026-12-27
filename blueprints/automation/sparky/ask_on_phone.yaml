@@ -1,0 +1,155 @@
+blueprint:
+  name: Sparky - ask on the phone before banning
+  description: >-
+    Sends a notice from Sparky to your phone with a button that bans the
+    address in it, through the service sparky.ban_address. When you press
+    the button, the phone hears whether the ban went through.
+
+
+    Only live notices with an address count: a notice that Home Assistant
+    fetched afterwards, for example after a restart, and test notices are
+    skipped. The phone needs the Home Assistant app. The API key needs the
+    level Read and stop.
+  domain: automation
+  source_url: https://github.com/mattahr/sparky_integration/blob/main/blueprints/automation/sparky/ask_on_phone.yaml
+  homeassistant:
+    min_version: "2026.11.0"
+  input:
+    notices:
+      name: Notices
+      description: The Notices entity of your Sparky.
+      selector:
+        entity:
+          filter:
+            - integration: sparky
+              domain: event
+    notify_service:
+      name: Notify action of the phone
+      description: >-
+        The phone's notify action from the Home Assistant app, for example
+        notify.mobile_app_my_phone.
+      selector:
+        text:
+    min_level:
+      name: Lowest level
+      description: Notices below this level are not sent.
+      default: warning
+      selector:
+        select:
+          options:
+            - label: Info
+              value: info
+            - label: Warning
+              value: warning
+            - label: Critical
+              value: critical
+    kinds:
+      name: Kinds
+      description: >-
+        Only notices of these kinds are sent. Leave it empty for every kind
+        that carries an address.
+      default: []
+      selector:
+        select:
+          multiple: true
+          custom_value: true
+          options:
+            - anomaly
+            - guess_banned
+            - home_banned
+            - api_key_wrong_address
+            - appsec_many_stops
+            - websocket_refused
+    hours:
+      name: Hours
+      description: How long the ban lasts when you press the button.
+      default: 4
+      selector:
+        number:
+          min: 1
+          max: 168
+          step: 1
+          mode: box
+          unit_of_measurement: h
+    timeout:
+      name: Time to answer
+      description: The button stops working after this long.
+      default:
+        hours: 1
+      selector:
+        duration:
+
+mode: parallel
+max: 10
+
+triggers:
+  - trigger: event.received
+    target:
+      entity_id: !input notices
+    options:
+      event_type:
+        - info
+        - warning
+        - critical
+
+variables:
+  min_level: !input min_level
+  kinds: !input kinds
+  hours: !input hours
+  levels:
+    - info
+    - warning
+    - critical
+  notice: "{{ trigger.to_state.attributes }}"
+
+conditions:
+  - condition: template
+    value_template: >-
+      {{ not notice.replayed
+         and not notice.test
+         and notice.address is string and notice.address != ''
+         and notice.event_type in levels
+         and levels.index(notice.event_type) >= levels.index(min_level)
+         and (kinds | length == 0 or notice.kind in kinds) }}
+
+actions:
+  - variables:
+      address: "{{ notice.address }}"
+      button: "SPARKY_BAN_{{ notice.address }}_{{ context.id }}"
+  - action: !input notify_service
+    data:
+      title: Sparky
+      message: "{{ notice.message }}"
+      data:
+        tag: "{{ button }}"
+        actions:
+          - action: "{{ button }}"
+            title: "Ban for {{ hours }} hours"
+  - wait_for_trigger:
+      - trigger: event
+        event_type: mobile_app_notification_action
+        event_data:
+          action: "{{ button }}"
+    timeout: !input timeout
+    continue_on_timeout: false
+  - action: sparky.ban_address
+    continue_on_error: true
+    data:
+      config_entry_id: "{{ config_entry_id(trigger.entity_id) }}"
+      address: "{{ address }}"
+      hours: "{{ hours }}"
+      reason: Home Assistant, from the phone
+    response_variable: ban
+  - action: !input notify_service
+    data:
+      title: Sparky
+      message: >-
+        {% if ban is defined and ban.already_banned %}
+        {{ address }} was already banned until {{ as_datetime(ban.until) | as_local }}.
+        {% elif ban is defined %}
+        Banned {{ address }} until {{ as_datetime(ban.until) | as_local }}.
+        {% else %}
+        Sparky did not ban {{ address }}. The automation's trace says why.
+        {% endif %}
+      data:
+        tag: "{{ button }}"
