@@ -82,6 +82,19 @@ async def test_ban_returns_response_and_sends_x_sparky(
     assert _bans(fake_sparky)[1].body == {"address": ADDRESS, "hours": 4}
 
 
+@pytest.mark.parametrize("reason", [None, "", "   "])
+@pytest.mark.usefixtures("init_integration")
+async def test_empty_reason_is_no_reason(
+    hass: HomeAssistant,
+    fake_sparky: FakeSparky,
+    entry: MockConfigEntry,
+    reason: str | None,
+) -> None:
+    """A null or empty reason sends no reason at all."""
+    await _ban(hass, entry, reason=reason)
+    assert _bans(fake_sparky)[0].body == {"address": ADDRESS, "hours": 4}
+
+
 @pytest.mark.usefixtures("init_integration")
 async def test_ban_without_response(
     hass: HomeAssistant, fake_sparky: FakeSparky, entry: MockConfigEntry
@@ -195,6 +208,10 @@ async def test_capped_is_ha_error(
         {"address": "sparky.example.org"},
         {"hours": 0},
         {"hours": 169},
+        {"hours": 4.9},
+        {"hours": 4.0},
+        {"hours": True},
+        {"hours": "4"},
         {"reason": "x" * 201},
         {"reason": "two\nlines"},
     ],

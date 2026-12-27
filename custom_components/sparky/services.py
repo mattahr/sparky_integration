@@ -43,11 +43,26 @@ def _ipv4(value: Any) -> str:
         raise probatio.Invalid("Not an IPv4 address") from err
 
 
-def _reason(value: Any) -> str:
-    """A short reason on one line."""
+def _hours(value: Any) -> int:
+    """A whole number of hours, 1 to 168; floats and booleans are refused."""
+    if isinstance(value, bool) or not isinstance(value, int):
+        raise probatio.Invalid("The hours must be a whole number")
+    if not 1 <= value <= MAX_BAN_HOURS:
+        raise probatio.Invalid(f"The hours must be 1 to {MAX_BAN_HOURS}")
+    return value
+
+
+def _reason(value: Any) -> str | None:
+    """A short reason on one line; empty or null means no reason."""
+    if value is None:
+        return None
     text = cv.string(value)
+    if not text.strip():
+        return None
     if not text.isprintable():
         raise probatio.Invalid("The reason may not hold control characters")
+    if len(text) > MAX_BAN_REASON:
+        raise probatio.Invalid(f"The reason may be at most {MAX_BAN_REASON} characters")
     return text
 
 
@@ -55,12 +70,8 @@ BAN_SCHEMA = probatio.Schema(
     {
         probatio.Required(ATTR_CONFIG_ENTRY_ID): cv.string,
         probatio.Required(ATTR_ADDRESS): _ipv4,
-        probatio.Optional(ATTR_HOURS, default=DEFAULT_BAN_HOURS): probatio.All(
-            probatio.Coerce(int), probatio.Range(min=1, max=MAX_BAN_HOURS)
-        ),
-        probatio.Optional(ATTR_REASON): probatio.All(
-            _reason, probatio.Length(max=MAX_BAN_REASON)
-        ),
+        probatio.Optional(ATTR_HOURS, default=DEFAULT_BAN_HOURS): _hours,
+        probatio.Optional(ATTR_REASON): _reason,
     }
 )
 
