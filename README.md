@@ -90,7 +90,7 @@ Each notice from Sparky fires an event on the entity Notices. The event type is 
 | `test` | `true` for a test notice. |
 | `replayed` | `true` for a notice that Home Assistant fetched afterwards and that is older than 2 minutes. |
 
-When the stream has been down, for example while Home Assistant or Sparky restarted, the integration fetches the notices it missed, and each comes once. The first time the integration connects, it starts at the latest notice and fetches nothing older. A notice that is fetched afterwards and is more than 2 minutes old has `replayed` set, so that an automation can skip it.
+When the stream has been down, for example while Home Assistant or Sparky restarted, the integration fetches the notices it missed, and each comes once. The first time the integration connects, it starts at the latest notice and fetches nothing older. A notice that is fetched afterwards and is more than 2 minutes old has `replayed` set, so that an automation can skip it. `replayed` compares the notice's time from Sparky with Home Assistant's clock, so both machines should keep their clocks right with NTP.
 
 Start an automation on the entity with Home Assistant's trigger for event entities, and filter on the level with the event type and on the kind with the attribute:
 
