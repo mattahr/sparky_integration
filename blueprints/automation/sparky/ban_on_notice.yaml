@@ -7,8 +7,9 @@ blueprint:
 
 
     Only live notices count: a notice that Home Assistant fetched afterwards,
-    for example after a restart, never bans. Notices without an address and
-    test notices are skipped. Sparky still refuses to ban your own networks,
+    for example after a restart, never bans. Notices without an address, test
+    notices and api_key_wrong_address notices, whose address is always in the
+    home network, are skipped. Sparky still refuses to ban your own networks,
     the addresses you are signed in from and addresses seen through
     Cloudflare. The API key needs the level Read and stop.
   domain: automation
@@ -51,7 +52,6 @@ blueprint:
             - anomaly
             - guess_banned
             - home_banned
-            - api_key_wrong_address
             - appsec_many_stops
             - websocket_refused
     hours:
@@ -100,6 +100,7 @@ conditions:
       {{ not notice.replayed
          and not notice.test
          and notice.address is string and notice.address != ''
+         and notice.kind != 'api_key_wrong_address'
          and notice.event_type in levels
          and levels.index(notice.event_type) >= levels.index(min_level)
          and (kinds | length == 0 or notice.kind in kinds) }}

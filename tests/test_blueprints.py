@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import asyncio
 from pathlib import Path
+import re
 from typing import Any
 
 from homeassistant.components.automation.config import AUTOMATION_BLUEPRINT_SCHEMA
@@ -95,7 +96,7 @@ async def test_ban_on_notice_bans_matching_live_notices(
         "ban_on_notice.yaml",
         {
             "notices": entity_id(hass, "event", "notices"),
-            "kinds": ["anomaly", "guess_banned"],
+            "kinds": ["anomaly", "guess_banned", "api_key_wrong_address"],
             "hours": 12,
             "reason": "Home Assistant",
         },
@@ -106,6 +107,7 @@ async def test_ban_on_notice_bans_matching_live_notices(
         state.add_notice(kind="service_down", address="203.0.113.2"),
         state.add_notice(kind="anomaly", address=None),
         state.add_notice(kind="anomaly", address="203.0.113.3", test=True),
+        state.add_notice(kind="api_key_wrong_address", address="203.0.113.9"),
     ]
     banned = [
         state.add_notice(kind="anomaly", address="203.0.113.4"),
@@ -165,7 +167,9 @@ async def test_ask_on_phone_bans_when_the_button_is_pressed(
 
     [button] = calls[0].data["data"]["actions"]
     assert button["title"] == "Ban for 4 hours"
-    assert "203.0.113.7" in button["action"]
+    # Only a random token: no address, and not the context id from the logbook.
+    assert re.fullmatch(r"SPARKY_BAN_\d{35}", button["action"])
+    assert calls[0].context.id not in button["action"]
     assert calls[0].data["message"] == notice["message"]
     assert fake_sparky.state.bans == {}
 

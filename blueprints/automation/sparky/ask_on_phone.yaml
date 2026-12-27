@@ -7,8 +7,9 @@ blueprint:
 
 
     Only live notices with an address count: a notice that Home Assistant
-    fetched afterwards, for example after a restart, and test notices are
-    skipped. The phone needs the Home Assistant app. The API key needs the
+    fetched afterwards, for example after a restart, test notices and
+    api_key_wrong_address notices, whose address is always in the home
+    network, are skipped. The phone needs the Home Assistant app. The API key needs the
     level Read and stop.
   domain: automation
   source_url: https://github.com/mattahr/sparky_integration/blob/main/blueprints/automation/sparky/ask_on_phone.yaml
@@ -57,7 +58,6 @@ blueprint:
             - anomaly
             - guess_banned
             - home_banned
-            - api_key_wrong_address
             - appsec_many_stops
             - websocket_refused
     hours:
@@ -108,14 +108,18 @@ conditions:
       {{ not notice.replayed
          and not notice.test
          and notice.address is string and notice.address != ''
+         and notice.kind != 'api_key_wrong_address'
          and notice.event_type in levels
          and levels.index(notice.event_type) >= levels.index(min_level)
          and (kinds | length == 0 or notice.kind in kinds) }}
 
 actions:
+  # The button carries only a random token, made once here. The context id
+  # shows in the logbook, so another app could otherwise press the button.
   - variables:
       address: "{{ notice.address }}"
-      button: "SPARKY_BAN_{{ notice.address }}_{{ context.id }}"
+      button: >-
+        SPARKY_BAN_{% for _ in range(7) %}{{ '%05d' | format(range(100000) | random) }}{% endfor %}
   - action: !input notify_service
     data:
       title: Sparky
