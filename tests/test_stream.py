@@ -2,18 +2,21 @@
 
 from __future__ import annotations
 
+import asyncio
 import datetime as dt
 from typing import Any
+from unittest.mock import patch
 
 from freezegun.api import FrozenDateTimeFactory
 from homeassistant.config_entries import SOURCE_REAUTH
 from homeassistant.const import STATE_OFF, STATE_ON, STATE_UNKNOWN
 from homeassistant.core import HomeAssistant
+from homeassistant.helpers.storage import Store
 from pytest_homeassistant.common import MockConfigEntry
 
 from custom_components.sparky.stream import NoticeStream
 
-from .fake_sparky import FakeSparky, utc_iso
+from .fake_sparky import FakeSparky, Seen, utc_iso
 from .helpers import advance, entity_id, record, settle, state, wait_for
 
 
@@ -120,13 +123,40 @@ async def test_first_connect_does_not_replay_history(
     await wait_for(lambda: _stream(entry).connected)
     assert state(hass, "event", "notices").state == STATE_UNKNOWN
     assert hass_storage[_store(entry)]["data"] == {"last_id": latest["id"]}
-    assert fake_sparky.state.calls("/api/v1/notices")[0].query == {"limit": "1"}
+    # The latest id is read before the stream opens, then caught up as always.
+    opened = [
+        (seen.path, seen.query)
+        for seen in fake_sparky.state.requests
+        if seen.path in ("/api/v1/notices", "/api/v1/events")
+    ]
+    assert opened[:3] == [
+        ("/api/v1/notices", {"limit": "1"}),
+        ("/api/v1/events", {}),
+        ("/api/v1/notices", {"after": str(latest["id"]), "limit": "200"}),
+    ]
 
     events = record(hass, entity_id(hass, "event", "notices"))
     new = fake_sparky.state.add_notice()
     await fake_sparky.state.send_notice(new)
     await wait_for(lambda: len(events) == 1)
     assert events[0].attributes["id"] == new["id"]
+
+
+async def test_notice_made_while_the_first_stream_opens(
+    hass: HomeAssistant, fake_sparky: FakeSparky, entry: MockConfigEntry
+) -> None:
+    """A notice made after the latest id was read, as the stream opens, comes."""
+    made: list[dict[str, Any]] = []
+
+    def _on_request(seen: Seen) -> None:
+        if seen.path == "/api/v1/events" and not made:
+            made.append(fake_sparky.state.add_notice())
+
+    fake_sparky.state.on_request = _on_request
+    await _setup(hass, entry)
+    await wait_for(lambda: _stream(entry).connected)
+    await settle(hass)
+    assert state(hass, "event", "notices").attributes["id"] == made[0]["id"]
 
 
 async def test_first_connect_without_notices(
@@ -167,9 +197,20 @@ async def test_paging_past_200(
         fake_sparky.state.add_notice(at=_ago(3600))
     entry.add_to_hass(hass)
     states = record(hass, "event.sparky_example_org_notices")
-    assert await hass.config_entries.async_setup(entry.entry_id)
-    await wait_for(lambda: _stream(entry).connected)
-    await settle(hass)
+    saves: list[Any] = []
+    real_save = Store.async_save
+
+    async def _counting_save(store: Store, data: Any) -> None:
+        if store.key == _store(entry):
+            saves.append(data)
+        await real_save(store, data)
+
+    with patch.object(Store, "async_save", _counting_save):
+        assert await hass.config_entries.async_setup(entry.entry_id)
+        await wait_for(lambda: _stream(entry).connected)
+        await settle(hass)
+    # One save per page, not one per notice.
+    assert saves == [{"last_id": 1012}, {"last_id": 1212}, {"last_id": 1262}]
 
     events = [s for s in states if s.state != STATE_UNKNOWN]
     assert len(events) == 450
@@ -206,6 +247,51 @@ async def test_notice_ids_that_start_over_are_followed(
     new = fake_sparky.state.add_notice()
     await fake_sparky.state.send_notice(new)
     await wait_for(lambda: len(events) == 1)
+
+
+async def test_failed_catch_up_closes_the_stream(
+    hass: HomeAssistant,
+    fake_sparky: FakeSparky,
+    entry: MockConfigEntry,
+    freezer: FrozenDateTimeFactory,
+    init_integration: MockConfigEntry,
+) -> None:
+    """When catching up fails, the open stream is closed while it waits."""
+    await fake_sparky.state.close_streams()
+    await wait_for(lambda: not _stream(entry).connected)
+    fake_sparky.state.fail("/api/v1/notices", 503, "unavailable", times=1)
+    await advance(hass, freezer, 1)
+    await wait_for(lambda: fake_sparky.state.stream_connections == 2)
+    await wait_for(lambda: _stream(entry).retry_at is not None)
+    await wait_for(lambda: not fake_sparky.state.streams)
+    assert not _stream(entry).connected
+
+    await advance(hass, freezer, 2)
+    await wait_for(lambda: _stream(entry).connected)
+
+
+async def test_notice_during_unload_comes_after_the_reload(
+    hass: HomeAssistant, fake_sparky: FakeSparky, init_integration: MockConfigEntry
+) -> None:
+    """The stream stops before the entities go, so a notice then is not lost."""
+    events = record(hass, entity_id(hass, "event", "notices"))
+    made: list[dict[str, Any]] = []
+    real_unload = hass.config_entries.async_unload_platforms
+
+    async def _unload_platforms(entry: MockConfigEntry, platforms: Any) -> bool:
+        # A notice arrives just after the entities are gone.
+        unloaded = await real_unload(entry, platforms)
+        notice = fake_sparky.state.add_notice()
+        made.append(notice)
+        await fake_sparky.state.send_notice(notice)
+        for _ in range(2000):
+            await asyncio.sleep(0)
+        return unloaded
+
+    with patch.object(hass.config_entries, "async_unload_platforms", _unload_platforms):
+        assert await hass.config_entries.async_reload(init_integration.entry_id)
+    await wait_for(lambda: _stream(init_integration).connected)
+    await wait_for(lambda: any(e.attributes.get("id") == made[0]["id"] for e in events))
 
 
 async def test_stream_429_backs_off_without_reauth(

@@ -8,6 +8,7 @@ the key and its level, error answers per path, the notices and the stream.
 from __future__ import annotations
 
 import asyncio
+from collections.abc import Callable
 import copy
 from dataclasses import dataclass, field
 import datetime as dt
@@ -164,6 +165,8 @@ class FakeState:
     streams: list[asyncio.Queue[Any]] = field(default_factory=list)
     stream_connections: int = 0
     stream_changed: asyncio.Event = field(default_factory=asyncio.Event)
+    # Called with every request as it arrives, before it is answered.
+    on_request: Callable[[Seen], None] | None = None
 
     def fail(
         self,
@@ -279,15 +282,16 @@ class FakeSparky:
                 body = await request.json()
             except ValueError:
                 body = await request.text()
-        state.requests.append(
-            Seen(
-                request.method,
-                request.path,
-                dict(request.query),
-                dict(request.headers),
-                body,
-            )
+        seen = Seen(
+            request.method,
+            request.path,
+            dict(request.query),
+            dict(request.headers),
+            body,
         )
+        state.requests.append(seen)
+        if state.on_request is not None:
+            state.on_request(seen)
         for path in (request.path, "*"):
             failures = state.failures.get(path)
             if not failures:

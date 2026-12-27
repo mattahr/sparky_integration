@@ -73,7 +73,12 @@ async def async_setup_entry(hass: HomeAssistant, entry: SparkyConfigEntry) -> bo
 
 
 async def async_unload_entry(hass: HomeAssistant, entry: SparkyConfigEntry) -> bool:
-    """Unload a config entry."""
+    """Unload a config entry.
+
+    The stream stops first. A notice that arrived after the event entity was
+    gone would otherwise be counted as seen, and be lost after the reload.
+    """
+    await entry.runtime_data.stream.stop()
     return await hass.config_entries.async_unload_platforms(entry, PLATFORMS)
 
 

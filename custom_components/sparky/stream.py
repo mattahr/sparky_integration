@@ -4,13 +4,15 @@ At every connection the stream first opens /api/v1/events, then catches up
 on missed notices with /api/v1/notices while Sparky's events wait in the
 connection. A notice is delivered only when its id is higher than the last
 one delivered, so nothing comes twice. The last id is stored, so it also
-holds across restarts of Home Assistant.
+holds across restarts of Home Assistant. The very first time, the latest id
+is read before the stream opens, and nothing older is delivered.
 """
 
 from __future__ import annotations
 
 import asyncio
 from collections.abc import Callable
+import contextlib
 from datetime import datetime, timedelta
 import json
 import logging
@@ -180,31 +182,38 @@ class NoticeStream:
     async def _listen(self) -> None:
         """Open the stream, catch up, and handle events until it ends."""
         self._opened_at = None
-        async for event, data in self._client.events():
-            if event == "open":
-                self._opened_at = dt_util.utcnow()
-                await self._catch_up()
-                self._auth.succeeded()
-                report_success(self._hass, self._entry)
-                self._set_connected(True)
-            elif event == "notice":
-                notice = _json_object(data)
-                if notice is not None:
-                    await self._deliver(notice, replayed=False)
-            elif event == "changed":
-                changed = _json_object(data)
-                kind = changed.get("kind") if changed else None
-                if isinstance(kind, str):
-                    self._on_changed(kind)
+        if self._last_id is None:
+            # The very first connection starts at the latest notice. It is read
+            # before the stream opens, so a notice made meanwhile is caught up.
+            self._last_id = await self._latest_id()
+            await self._save()
+        # Close the stream at once if catching up fails, not when it is
+        # collected.
+        async with contextlib.aclosing(self._client.events()) as events:
+            async for event, data in events:
+                if event == "open":
+                    self._opened_at = dt_util.utcnow()
+                    await self._catch_up()
+                    self._auth.succeeded()
+                    report_success(self._hass, self._entry)
+                    self._set_connected(True)
+                elif event == "notice":
+                    notice = _json_object(data)
+                    if notice is not None and self._deliver(notice, replayed=False):
+                        await self._save()
+                elif event == "changed":
+                    changed = _json_object(data)
+                    kind = changed.get("kind") if changed else None
+                    if isinstance(kind, str):
+                        self._on_changed(kind)
+
+    async def _latest_id(self) -> int:
+        latest = await self._client.notices(after=None, limit=1)
+        ids = [i for notice in latest if (i := _notice_id(notice)) is not None]
+        return max(ids, default=0)
 
     async def _catch_up(self) -> None:
-        if self._last_id is None:
-            # The very first connection: start at the latest notice.
-            latest = await self._client.notices(after=None, limit=1)
-            ids = [i for notice in latest if (i := _notice_id(notice)) is not None]
-            self._last_id = max(ids, default=0)
-            await self._save()
-            return
+        """Fetch what was missed, page by page; save once per page."""
         delivered = False
         while True:
             before = self._last_id
@@ -213,7 +222,9 @@ class NoticeStream:
                 (n for n in page if _notice_id(n) is not None),
                 key=lambda n: _notice_id(n) or 0,
             ):
-                delivered |= await self._deliver(notice, replayed=self._is_old(notice))
+                delivered |= self._deliver(notice, replayed=self._is_old(notice))
+            if self._last_id != before:
+                await self._save()
             if len(page) < NOTICE_PAGE or self._last_id == before:
                 break
         if not delivered:
@@ -225,9 +236,7 @@ class NoticeStream:
         Otherwise a Sparky whose notices start over from 1 would stay silent
         until its ids passed the stored one.
         """
-        latest = await self._client.notices(after=None, limit=1)
-        ids = [i for notice in latest if (i := _notice_id(notice)) is not None]
-        newest = max(ids, default=0)
+        newest = await self._latest_id()
         if self._last_id is not None and newest < self._last_id:
             _LOGGER.info(
                 "Sparky's notice ids start over at %s, below %s", newest, self._last_id
@@ -235,7 +244,8 @@ class NoticeStream:
             self._last_id = newest
             await self._save()
 
-    async def _deliver(self, notice: dict[str, Any], *, replayed: bool) -> bool:
+    def _deliver(self, notice: dict[str, Any], *, replayed: bool) -> bool:
+        """Pass on a notice above the last id; the caller saves the id."""
         notice_id = _notice_id(notice)
         if notice_id is None or (
             self._last_id is not None and notice_id <= self._last_id
@@ -243,7 +253,6 @@ class NoticeStream:
             return False
         self._last_id = notice_id
         self._on_notice(notice, replayed)
-        await self._save()
         return True
 
     @staticmethod
