@@ -1,0 +1,12 @@
+{
+  "domain": "sparky",
+  "name": "Sparky",
+  "codeowners": ["@mattahr"],
+  "config_flow": true,
+  "documentation": "https://github.com/mattahr/sparky_integration",
+  "integration_type": "device",
+  "iot_class": "local_push",
+  "issue_tracker": "https://github.com/mattahr/sparky_integration/issues",
+  "requirements": [],
+  "version": "0.0.0"
+}

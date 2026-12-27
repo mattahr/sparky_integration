@@ -1,0 +1,57 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Anslut till Sparky",
+        "description": "Skapa en API-nyckel i Sparky under Inställningar › API-nycklar, och klistra in adressen och nyckeln som Sparky visar.",
+        "data": {
+          "url": "Adress",
+          "api_key": "API-nyckel"
+        },
+        "data_description": {
+          "url": "Till exempel https://sparky.example.org:18444 eller https://192.168.1.10:18444. Utan port används 443.",
+          "api_key": "Nyckeln börjar med sparky_. Sparky visar den bara en gång."
+        }
+      },
+      "confirm_certificate": {
+        "title": "Bekräfta Sparkys certifikat",
+        "description": "{url} är en IP-adress, så Home Assistant låser anslutningen till det certifikat som Sparky visar nu:\n\n`{fingerprint}`\n\nJämför det med fingeravtrycket på sidan API-nycklar i Sparky. Skicka bara om de är likadana."
+      },
+      "reauth_confirm": {
+        "title": "Ny API-nyckel för {title}",
+        "description": "Sparky godtar inte längre nyckeln. Skapa en ny nyckel i Sparky under Inställningar › API-nycklar och klistra in den här.",
+        "data": {
+          "api_key": "API-nyckel"
+        },
+        "data_description": {
+          "api_key": "Nyckeln börjar med sparky_. Sparky visar den bara en gång."
+        }
+      },
+      "reconfigure": {
+        "title": "Ny adress till Sparky",
+        "description": "Nyckeln är kvar. En IP-adress kräver att certifikatet bekräftas igen.",
+        "data": {
+          "url": "Adress"
+        },
+        "data_description": {
+          "url": "Till exempel https://sparky.example.org:18444 eller https://192.168.1.10:18444. Utan port används 443."
+        }
+      }
+    },
+    "error": {
+      "invalid_auth": "Sparky känner inte igen nyckeln.",
+      "key_blocked": "Nyckeln är bunden till en annan adress, avstängd, eller gäller inte just nu eftersom den som skapade den inte längre är admin i Sparky.",
+      "cannot_connect": "Sparky svarar inte på adressen.",
+      "certificate_mismatch": "Sparkys certifikat stämmer inte. Med ett namn ska certifikatet gälla för namnet, och med en IP-adress ska det ha det bekräftade fingeravtrycket.",
+      "https_required": "Sparkys API svarar bara över https.",
+      "invalid_url": "Ange bara https:// med ett namn eller en IPv4-adress och en port, utan sökväg.",
+      "unknown": "Oväntat fel. Läs loggen för detaljer."
+    },
+    "abort": {
+      "already_configured": "Den här Sparky är redan inlagd.",
+      "wrong_sparky": "Adressen leder till en annan Sparky. Lägg till den som en ny integration i stället.",
+      "reauth_successful": "Den nya nyckeln fungerar.",
+      "reconfigure_successful": "Den nya adressen fungerar."
+    }
+  }
+}

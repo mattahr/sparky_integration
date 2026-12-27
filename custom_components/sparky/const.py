@@ -1,0 +1,43 @@
+"""Constants for the Sparky integration."""
+
+from __future__ import annotations
+
+from datetime import timedelta
+from typing import Final
+
+from homeassistant.const import CONF_API_KEY, CONF_URL
+
+__all__ = ["CONF_API_KEY", "CONF_URL"]
+
+DOMAIN: Final = "sparky"
+
+CONF_FINGERPRINT: Final = "fingerprint"
+
+DEFAULT_TITLE: Final = "Sparky"
+DEFAULT_PORT: Final = 443
+
+# How often the summary is read, and how soon it may be read again when the
+# stream says that the status, the bans or the traffic changed.
+SUMMARY_INTERVAL: Final = timedelta(seconds=30)
+FAST_REFRESH_COOLDOWN: Final = 5.0
+
+# How often the hosts, the countries and the key are read.
+SLOW_INTERVAL: Final = timedelta(minutes=5)
+
+# The stream reconnects after STREAM_BACKOFF_MIN seconds, doubling the wait
+# up to STREAM_BACKOFF_MAX seconds.
+STREAM_BACKOFF_MIN: Final = 1.0
+STREAM_BACKOFF_MAX: Final = 300.0
+
+# A notice fetched afterwards is `replayed` when it is older than this.
+REPLAYED_AFTER: Final = timedelta(seconds=120)
+
+# After a 401 the key is tried once more after this many seconds.
+AUTH_RETRY_DELAY: Final = 30.0
+
+# A key that Sparky has switched off, bound elsewhere or paused is tried
+# again this often.
+BLOCKED_RETRY_DELAY: Final = 300.0
+
+# The page size when catching up on notices.
+NOTICE_PAGE: Final = 200

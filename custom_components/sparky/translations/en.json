@@ -1,0 +1,57 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Connect to Sparky",
+        "description": "Create an API key in Sparky under Settings › API keys, and paste the address and the key that Sparky shows.",
+        "data": {
+          "url": "Address",
+          "api_key": "API key"
+        },
+        "data_description": {
+          "url": "For example https://sparky.example.org:18444 or https://192.168.1.10:18444. Without a port, 443 is used.",
+          "api_key": "The key starts with sparky_. Sparky shows it only once."
+        }
+      },
+      "confirm_certificate": {
+        "title": "Confirm Sparky's certificate",
+        "description": "{url} is an IP address, so Home Assistant pins the connection to the certificate that Sparky presents now:\n\n`{fingerprint}`\n\nCompare it with the fingerprint on the API keys page in Sparky. Submit only if they are the same."
+      },
+      "reauth_confirm": {
+        "title": "New API key for {title}",
+        "description": "Sparky no longer accepts the key. Create a new key in Sparky under Settings › API keys and paste it here.",
+        "data": {
+          "api_key": "API key"
+        },
+        "data_description": {
+          "api_key": "The key starts with sparky_. Sparky shows it only once."
+        }
+      },
+      "reconfigure": {
+        "title": "New address for Sparky",
+        "description": "The key stays. An IP address needs its certificate to be confirmed again.",
+        "data": {
+          "url": "Address"
+        },
+        "data_description": {
+          "url": "For example https://sparky.example.org:18444 or https://192.168.1.10:18444. Without a port, 443 is used."
+        }
+      }
+    },
+    "error": {
+      "invalid_auth": "Sparky does not know this key.",
+      "key_blocked": "The key is bound to another address, switched off, or not valid right now because its creator is no longer an admin in Sparky.",
+      "cannot_connect": "Cannot reach Sparky at this address.",
+      "certificate_mismatch": "Sparky's certificate does not match. With a name the certificate must be valid for that name; with an IP address it must have the confirmed fingerprint.",
+      "https_required": "Sparky's API only answers over https.",
+      "invalid_url": "Enter only https:// with a name or an IPv4 address and a port, without a path.",
+      "unknown": "Unexpected error. See the log for details."
+    },
+    "abort": {
+      "already_configured": "This Sparky is already set up.",
+      "wrong_sparky": "That address leads to another Sparky. Add it as a new integration instead.",
+      "reauth_successful": "The new key works.",
+      "reconfigure_successful": "The new address works."
+    }
+  }
+}
