@@ -2,7 +2,7 @@
 
 A Home Assistant integration for Sparky, a reverse proxy manager for home labs. It shows Sparky's status and statistics as sensors, turns Sparky's notices into events that automations can start on, and lets an automation ban a public address for a while.
 
-> **Not usable yet.** The integration talks to Sparky's API under `/api/v1`, and that API is not in a released version of Sparky yet. Until it is, there is no release of this integration, and setting it up fails. The first release, 0.1.0, comes when Sparky's API is released and the integration has been tried against it.
+> **Needs a recent Sparky.** The integration uses Sparky's API under `/api/v1`, which is in Sparky's images from 28 December 2026 and later. Update Sparky before you set it up.
 
 ![A dashboard with Sparky's requests, stopped requests, bans per hour, status, response time and top countries](docs/images/dashboard.png)
 
