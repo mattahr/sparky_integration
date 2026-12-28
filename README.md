@@ -143,6 +143,8 @@ already_banned: false
 
 Sparky refuses to ban private and reserved addresses, networks marked Never ban, its own addresses and networks, your own networks, addresses that someone is signed in to Sparky from, addresses an admin has signed in from in the last seven days, and addresses it has seen through Cloudflare in the last day. Each refusal has its own message. All keys together can ban at most 20 addresses an hour, and the service says so when the cap is reached. A ban shows in Sparky under **Protection › Bans** as a manual ban, and can be lifted there.
 
+**Your home's external address can be banned.** Sparky exempts it only from its traps, not from a key. Someone on your guest network, or a device at home that reaches a host by its public name, can then get the whole home banned from your public hosts, unless someone there is signed in to Sparky or an admin has signed in lately. To prevent it, add the address as a network of its own, for example `203.0.113.5/32`, with **Never ban** under **Hosts › Networks** in Sparky. Sparky then counts everyone who shares the address as one of your own networks, so check which sign-in your hosts require from it. Change the network when your external address changes.
+
 ## A dashboard to paste
 
 Open a dashboard, choose **Edit › Raw configuration editor**, and paste this as a view. Change `sparky` in the entity ids if your device has another name.

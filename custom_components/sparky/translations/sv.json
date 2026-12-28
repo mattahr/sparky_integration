@@ -324,7 +324,7 @@
         },
         "address": {
           "name": "Adress",
-          "description": "IPv4-adressen som ska spärras. Sparky spärrar aldrig ett helt nät och vägrar spärra sina egna och dina egna adresser."
+          "description": "IPv4-adressen som ska spärras. Sparky spärrar aldrig ett helt nät och vägrar spärra sina egna adresser och dina egna nät. Hemmets externa adress kan spärras."
         },
         "hours": {
           "name": "Timmar",

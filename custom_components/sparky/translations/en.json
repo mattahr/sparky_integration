@@ -324,7 +324,7 @@
         },
         "address": {
           "name": "Address",
-          "description": "The IPv4 address to ban. Sparky never bans a network, and refuses its own and your own addresses."
+          "description": "The IPv4 address to ban. Sparky never bans a network, and refuses its own addresses and your own networks. Your home's external address can be banned."
         },
         "hours": {
           "name": "Hours",

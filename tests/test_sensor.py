@@ -76,6 +76,9 @@ async def test_sensors_follow_summary(hass: HomeAssistant) -> None:
         "manual": 2,
         "trap": 5,
         "central": 1812,
+        "lists": 0,
+        "console": 0,
+        "other": 0,
     }
     assert state(hass, "sensor", "countries_last_day").attributes["top"] == [
         {"code": "SE", "requests": 15000},

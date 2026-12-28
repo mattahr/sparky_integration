@@ -12,6 +12,10 @@ blueprint:
     home network, are skipped. Sparky still refuses to ban your own networks,
     the addresses you are signed in from and addresses seen through
     Cloudflare. The API key needs the level Read and stop.
+
+
+    Your home's external address is not exempt, so a notice about it can ban
+    it. The README tells how to keep it from being banned.
   domain: automation
   source_url: https://github.com/mattahr/sparky_integration/blob/main/blueprints/automation/sparky/ban_on_notice.yaml
   homeassistant:
