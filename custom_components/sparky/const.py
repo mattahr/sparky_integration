@@ -77,3 +77,14 @@ REFUSAL_REASONS: Final = frozenset(
         "ipv6",
     }
 )
+
+# What Sparky fetches from the internet, by its names in /api/v1/updates.
+SOURCES: Final = (
+    "crowdsec_rules",
+    "country_database",
+    "cloudflare_networks",
+    "bot_list",
+)
+
+# How long after a press the result of a fetch is read, in seconds.
+FETCH_RESULT_DELAY: Final = 30.0

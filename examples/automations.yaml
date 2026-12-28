@@ -41,7 +41,7 @@
           Sparky stopped {{ states('sensor.sparky_stopped_last_hour') }} requests
           in the last hour.
 
-# This one bans, so the key needs the level Read and stop. The blueprint
+# This one bans, so the key needs the level Read, stop, update and reload. The blueprint
 # ban_on_notice.yaml does the same with choices for level, kinds and hours.
 - id: sparky_ban_password_guesser
   alias: Sparky - ban password guessers for a day

@@ -28,6 +28,8 @@ from yarl import URL
 from .const import DEFAULT_PORT, DEFAULT_TITLE
 
 REQUEST_TIMEOUT = 15.0
+# A reload checks the protection before it answers.
+RELOAD_TIMEOUT = 120.0
 # Sparky sends a comment on the stream every 15 seconds.
 STREAM_READ_TIMEOUT = 45.0
 DEFAULT_RETRY_AFTER = 60.0
@@ -306,6 +308,14 @@ class SparkyClient:
             body["reason"] = reason
         return _as_dict(await self._request("POST", "/api/v1/bans", body=body))
 
+    async def fetch(self, source: str) -> None:
+        """Make Sparky fetch a source now; it answers when the fetch has begun."""
+        await self._request("POST", "/api/v1/updates", body={"source": source})
+
+    async def reload(self) -> None:
+        """Reload Sparky's config, and wait until it is done."""
+        await self._request("POST", "/api/v1/reload", seconds=RELOAD_TIMEOUT)
+
     async def events(self) -> AsyncIterator[tuple[str, str]]:
         """Yield `(event, data)` from the server-sent events; skip comments.
 
@@ -354,8 +364,9 @@ class SparkyClient:
         *,
         params: dict[str, str] | None = None,
         body: dict[str, Any] | None = None,
+        seconds: float = REQUEST_TIMEOUT,
     ) -> Any:
-        timeout = aiohttp.ClientTimeout(total=REQUEST_TIMEOUT)
+        timeout = aiohttp.ClientTimeout(total=seconds)
         try:
             async with self._open(
                 method, path, params=params, body=body, client_timeout=timeout

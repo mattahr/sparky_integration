@@ -197,6 +197,23 @@
           }
         }
       }
+    },
+    "button": {
+      "reload": {
+        "default": "mdi:reload"
+      },
+      "fetch_crowdsec_rules": {
+        "default": "mdi:shield-sync"
+      },
+      "fetch_country_database": {
+        "default": "mdi:earth-arrow-right"
+      },
+      "fetch_cloudflare_networks": {
+        "default": "mdi:cloud-sync"
+      },
+      "fetch_bot_list": {
+        "default": "mdi:robot"
+      }
     }
   },
   "services": {

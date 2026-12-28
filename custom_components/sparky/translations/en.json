@@ -374,6 +374,23 @@
           }
         }
       }
+    },
+    "button": {
+      "reload": {
+        "name": "Reload the config"
+      },
+      "fetch_crowdsec_rules": {
+        "name": "Update CrowdSec rules"
+      },
+      "fetch_country_database": {
+        "name": "Update country database"
+      },
+      "fetch_cloudflare_networks": {
+        "name": "Update Cloudflare networks"
+      },
+      "fetch_bot_list": {
+        "name": "Update bot list"
+      }
     }
   },
   "exceptions": {
@@ -402,7 +419,7 @@
       "message": "That Sparky is not set up, or is not running right now."
     },
     "read_only_key": {
-      "message": "The API key may only read. Give it the level Read and stop in Sparky under Settings › API keys."
+      "message": "The API key may only read. Give it the level Read, stop, update and reload in Sparky under Settings › API keys."
     },
     "bans_capped": {
       "message": "Sparky has reached its cap of 20 bans an hour from API keys. Try again later."
@@ -442,6 +459,12 @@
     },
     "refused_other": {
       "message": "Sparky will not ban {address}."
+    },
+    "actions_capped": {
+      "message": "Sparky has done this too often in the last hour. Try again later."
+    },
+    "action_failed": {
+      "message": "Sparky could not do it: {error}"
     }
   },
   "issues": {
@@ -480,7 +503,7 @@
   "services": {
     "ban_address": {
       "name": "Ban address",
-      "description": "Bans one IPv4 address in Sparky for a number of hours. The API key needs the level Read and stop.",
+      "description": "Bans one IPv4 address in Sparky for a number of hours. The API key needs the level Read, stop, update and reload.",
       "fields": {
         "config_entry_id": {
           "name": "Sparky",

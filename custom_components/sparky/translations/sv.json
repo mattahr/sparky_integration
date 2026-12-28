@@ -374,6 +374,23 @@
           }
         }
       }
+    },
+    "button": {
+      "reload": {
+        "name": "Läs in configen igen"
+      },
+      "fetch_crowdsec_rules": {
+        "name": "Uppdatera CrowdSecs regler"
+      },
+      "fetch_country_database": {
+        "name": "Uppdatera landsdatabasen"
+      },
+      "fetch_cloudflare_networks": {
+        "name": "Uppdatera Cloudflares nät"
+      },
+      "fetch_bot_list": {
+        "name": "Uppdatera botlistan"
+      }
     }
   },
   "exceptions": {
@@ -402,7 +419,7 @@
       "message": "Den Sparky är inte inställd, eller är inte igång just nu."
     },
     "read_only_key": {
-      "message": "API-nyckeln får bara läsa. Ge den nivån Läsa och stoppa i Sparky under Inställningar › API-nycklar."
+      "message": "API-nyckeln får bara läsa. Ge den nivån Läsa, stoppa, uppdatera och läsa in igen i Sparky under Inställningar › API-nycklar."
     },
     "bans_capped": {
       "message": "Sparky har nått taket på 20 spärrar i timmen från API-nycklar. Försök igen senare."
@@ -442,6 +459,12 @@
     },
     "refused_other": {
       "message": "Sparky spärrar inte {address}."
+    },
+    "actions_capped": {
+      "message": "Sparky har gjort det här för många gånger den senaste timmen. Försök igen senare."
+    },
+    "action_failed": {
+      "message": "Sparky kunde inte göra det: {error}"
     }
   },
   "issues": {
@@ -480,7 +503,7 @@
   "services": {
     "ban_address": {
       "name": "Spärra adress",
-      "description": "Spärrar en IPv4-adress i Sparky i ett antal timmar. API-nyckeln behöver nivån Läsa och stoppa.",
+      "description": "Spärrar en IPv4-adress i Sparky i ett antal timmar. API-nyckeln behöver nivån Läsa, stoppa, uppdatera och läsa in igen.",
       "fields": {
         "config_entry_id": {
           "name": "Sparky",

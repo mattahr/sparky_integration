@@ -11,7 +11,7 @@ blueprint:
     notices and api_key_wrong_address notices, whose address is always in the
     home network, are skipped. Sparky still refuses to ban your own networks,
     the addresses you are signed in from and addresses seen through
-    Cloudflare. The API key needs the level Read and stop.
+    Cloudflare. The API key needs the level Read, stop, update and reload.
 
 
     Your home's external address is not exempt, so a notice about it can ban

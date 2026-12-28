@@ -124,3 +124,7 @@ views:
             name: Cloudflare networks
           - entity: sensor.sparky_bot_list_updated
             name: Bot list
+          - entity: button.sparky_update_crowdsec_rules
+            name: Update CrowdSec rules
+          - entity: button.sparky_reload_the_config
+            name: Reload the config

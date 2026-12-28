@@ -14,6 +14,7 @@ A Home Assistant integration for Sparky, a reverse proxy manager for home labs. 
 - **Sensors for the last day, week and month:** the same traffic figures, new bans, the response time and the countries, with the 10 largest.
 - **Sensors for updates:** the versions of CrowdSec, Authelia and Caddy, known vulnerabilities in them, and when CrowdSec's rules, the country database, Cloudflare's networks and the bot list were updated.
 - **Binary sensors** for the protection, the traffic from the internet, each of Sparky's components, failed updates and the stream of notices.
+- **Buttons** that make Sparky fetch CrowdSec's rules, the country database, Cloudflare's networks or the bot list now, and reload its config.
 - **An event entity**, Notices, that gets one event per notice from Sparky, with the notice's level as the event type.
 - **A service**, `sparky.ban_address`, that bans one IPv4 address in Sparky for 1 to 168 hours.
 - **Repairs** when Sparky switches the key off, does not accept Home Assistant's address, is in safe mode, or presents a new certificate.
@@ -34,7 +35,7 @@ Without the Marketplace, copy `custom_components/sparky` from this repository in
 
 Open **Settings › API keys** in Sparky and create a key for Home Assistant.
 
-- **Level:** **Read** is enough for the sensors, the event and the repairs. Choose **Read and stop** if automations should be able to ban addresses with `sparky.ban_address`.
+- **Level:** **Read** is enough for the sensors, the event and the repairs. Choose **Read, stop, update and reload** if Home Assistant should also be able to ban addresses with `sparky.ban_address`, update and reload.
 - **Addresses:** give Home Assistant a fixed address, for example a reservation in the router, and bind the key to it, for example `192.168.1.20`. With an empty list, Sparky binds the key to the first address that uses it.
 - **Wrong address:** by default Sparky switches the key off when it is used from another address. If Home Assistant gets a new address, switch the key on again in Sparky. **Refuse** keeps the key working from the right address instead.
 
@@ -81,6 +82,8 @@ All entities belong to one device, named after Sparky. In the examples below the
 | CrowdSec rules updated, Country database updated, Cloudflare networks updated, Bot list updated | sensor, timestamp, diagnostic | How old the data that Sparky uses is; for the country database, the first day of its month. The attributes are `automatic` (Sparky fetches it on its own), `last_try` and `last_try_ok`. |
 | Known vulnerabilities | sensor, diagnostic | Publicly known vulnerabilities in Sparky's parts. Unknown when the check is off in Sparky. |
 | Fetch problem | binary sensor, problem, diagnostic | On when the last fetch of any of these failed, with the names in the attribute `failed`. |
+| Update CrowdSec rules, Update country database, Update Cloudflare networks, Update bot list | button | Makes Sparky fetch it now, at most 4 times an hour each. New CrowdSec rules restart CrowdSec. A button is unavailable when the fetch is off in Sparky. |
+| Reload the config | button | The same as **Reload** on Sparky's overview, at most 6 times an hour. It can close open WebSockets. |
 | Notices | event | One event per notice, see below. |
 | *Host* requests, *Host* response time p95, *Host* problem | sensor, sensor and binary sensor | The same per host. They are disabled from the start; enable the ones you want. |
 
@@ -123,7 +126,7 @@ actions:
 
 ### The service `sparky.ban_address`
 
-The service bans one IPv4 address in Sparky. The key needs the level **Read and stop**. Only an admin in Home Assistant, or an automation, may call it.
+The service bans one IPv4 address in Sparky. The key needs the level **Read, stop, update and reload**. Only an admin in Home Assistant, or an automation, may call it.
 
 | Field | Required | Meaning |
 |---|---|---|
@@ -160,7 +163,7 @@ The files in [`examples`](examples) are ready to copy. Their entity ids are for 
 
 - [`dashboard.yaml`](examples/dashboard.yaml) is the dashboard in the picture, and a second view with the figures for the day, week and month, the versions and the updates. Create an empty dashboard, choose **Edit › Raw configuration editor**, and replace everything with the file.
 - [`notifications.yaml`](examples/notifications.yaml) sends a notification for a critical notice, when the protection is down, when Home Assistant has no contact with Sparky, when the backup is old, when an update has failed for a day, and when a part has a known vulnerability.
-- [`automations.yaml`](examples/automations.yaml) has a weekly report, a warning when Sparky stops unusually many requests, and a ban for a day of addresses that guess passwords. The last one needs a key with the level **Read and stop**.
+- [`automations.yaml`](examples/automations.yaml) has a weekly report, a warning when Sparky stops unusually many requests, and a ban for a day of addresses that guess passwords. The last one needs a key with the level **Read, stop, update and reload**.
 
 ## Blueprints
 
@@ -176,7 +179,7 @@ Two blueprints for automations are in [`blueprints/automation/sparky`](blueprint
 
 ## Security
 
-- **What the key can do:** read Sparky's summary, hosts, traffic, countries, versions and notices, keep the stream of notices open, and, with the level Read and stop, ban one public IPv4 address at a time for at most a week. Sparky's own guards decide which addresses can be banned, and keys share a cap of 20 bans an hour.
+- **What the key can do:** read Sparky's summary, hosts, traffic, countries, versions and notices, keep the stream of notices open, and, with the level Read, stop, update and reload, ban one public IPv4 address at a time for at most a week, fetch what you already let Sparky fetch, and reload the saved config. Sparky's own guards decide which addresses can be banned, and keys share a cap of 20 bans an hour.
 - **What the key cannot do:** let traffic in, change hosts or settings, lift bans, manage keys, or reach Sparky from outside the home network. It works only from the addresses it is bound to, and only while its creator is an admin. In safe mode no key works.
 - **Why a stream instead of Sparky's webhook:** with the stream, Home Assistant connects out to Sparky with the key, over HTTPS that it checks. Home Assistant needs no open port and no secret webhook address that anyone who learns it could post to, and Sparky does not need to reach Home Assistant at all. Notices missed while the stream was down are fetched afterwards, which a webhook cannot do.
 - **The key in Home Assistant** is kept in the config entry. It never appears in logs, errors or diagnostics; the diagnostics also leave out the fingerprint and Sparky's address. With an IPv4 address, the key is sent only to the certificate you confirmed.

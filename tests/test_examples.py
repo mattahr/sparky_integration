@@ -19,7 +19,10 @@ from .fake_sparky import FakeSparky
 from .helpers import settle, wait_for
 
 EXAMPLES = Path(__file__).parent.parent / "examples"
-ENTITY = re.compile(r"\b(?:binary_sensor|sensor|event)\.sparky_[a-z0-9_]*[a-z0-9]\b")
+ENTITY = re.compile(
+    r"\b(?:binary_sensor|sensor|event|button)\."
+    r"sparky_[a-z0-9_]*[a-z0-9]\b"
+)
 
 
 def _load(name: str) -> Any:

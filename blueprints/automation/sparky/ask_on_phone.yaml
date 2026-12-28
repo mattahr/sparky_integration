@@ -10,7 +10,7 @@ blueprint:
     fetched afterwards, for example after a restart, test notices and
     api_key_wrong_address notices, whose address is always in the home
     network, are skipped. The phone needs the Home Assistant app. The API key needs the
-    level Read and stop.
+    level Read, stop, update and reload.
   domain: automation
   source_url: https://github.com/mattahr/sparky_integration/blob/main/blueprints/automation/sparky/ask_on_phone.yaml
   homeassistant:

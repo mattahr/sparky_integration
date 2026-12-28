@@ -17,7 +17,7 @@ from homeassistant.const import EntityCategory, UnitOfInformation, UnitOfTime
 from homeassistant.core import HomeAssistant, callback
 from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
 
-from .const import PERIODS
+from .const import PERIODS, SOURCES
 from .coordinator import (
     SlowCoordinator,
     SlowData,
@@ -236,15 +236,7 @@ STATISTICS_SENSORS: tuple[SparkyStatisticsSensorDescription, ...] = (
         for sensor in _period_sensors(period, name)
     ),
     *(_version(component) for component in ("crowdsec", "authelia", "caddy")),
-    *(
-        _source(source)
-        for source in (
-            "crowdsec_rules",
-            "country_database",
-            "cloudflare_networks",
-            "bot_list",
-        )
-    ),
+    *(_source(source) for source in SOURCES),
     SparkyStatisticsSensorDescription(
         key="known_vulnerabilities",
         translation_key="known_vulnerabilities",

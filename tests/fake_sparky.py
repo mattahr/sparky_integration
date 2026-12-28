@@ -317,6 +317,8 @@ class FakeSparky:
         app.router.add_get("/api/v1/notices", self._notices)
         app.router.add_get("/api/v1/events", self._events)
         app.router.add_post("/api/v1/bans", self._ban)
+        app.router.add_post("/api/v1/updates", self._fetch)
+        app.router.add_post("/api/v1/reload", self._reload)
         self._runner = web.AppRunner(
             app, shutdown_timeout=0.5, handler_cancellation=True, access_log=None
         )
@@ -435,6 +437,26 @@ class FakeSparky:
             self.state.streams.remove(queue)
             self.state.stream_changed.set()
         return response
+
+    def _refuse_action(self, request: web.Request) -> web.Response | None:
+        if request.headers.get("X-Sparky") != "1":
+            return _error(403, "csrf", None, "X-Sparky is missing.")
+        if self.state.level != "read_stop":
+            return _error(403, "level", None, "The key may only read.")
+        return None
+
+    async def _fetch(self, request: web.Request) -> web.Response:
+        if (refusal := self._refuse_action(request)) is not None:
+            return refusal
+        source = (await request.json())["source"]
+        if not self.state.updates["sources"][source]["automatic"]:
+            return _error(409, "fetch_off", None, "The fetch is turned off.")
+        return web.json_response({"source": source}, status=202)
+
+    async def _reload(self, request: web.Request) -> web.Response:
+        if (refusal := self._refuse_action(request)) is not None:
+            return refusal
+        return web.json_response({"protection": "ok"})
 
     async def _ban(self, request: web.Request) -> web.Response:
         if request.headers.get("X-Sparky") != "1":
