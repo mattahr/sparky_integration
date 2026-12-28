@@ -1,9 +1,10 @@
-"""The two coordinators: the summary, and the slower hosts and countries."""
+"""The coordinators: the summary, the slower hosts, and the statistics."""
 
 from __future__ import annotations
 
 from dataclasses import dataclass, field
 from datetime import datetime, timedelta
+from http import HTTPStatus
 import logging
 from typing import TYPE_CHECKING, Any
 
@@ -30,7 +31,9 @@ from .const import (
     BLOCKED_RETRY_DELAY,
     DOMAIN,
     FAST_REFRESH_COOLDOWN,
+    PERIODS,
     SLOW_INTERVAL,
+    STATISTICS_INTERVAL,
     SUMMARY_INTERVAL,
 )
 from .repairs import report_error, report_success
@@ -83,7 +86,16 @@ class SlowData:
     """The answers that change slowly."""
 
     hosts: dict[str, Any]
-    countries: dict[str, Any]
+
+
+@dataclass
+class StatisticsData:
+    """The answers for the longer periods, and the versions."""
+
+    # By Sparky's name for the period: `1d`, `1w` and `1m`.
+    traffic: dict[str, dict[str, Any]]
+    countries: dict[str, dict[str, Any]]
+    updates: dict[str, Any]
 
 
 class SparkyCoordinator[DataT](DataUpdateCoordinator[DataT]):
@@ -220,7 +232,7 @@ class SummaryCoordinator(SparkyCoordinator[dict[str, Any]]):
 
 
 class SlowCoordinator(SparkyCoordinator[SlowData]):
-    """Read the key, the hosts and the countries every 5 minutes."""
+    """Read the key and the hosts every 5 minutes."""
 
     def __init__(
         self,
@@ -234,7 +246,7 @@ class SlowCoordinator(SparkyCoordinator[SlowData]):
             hass,
             entry,
             client,
-            name=f"{DOMAIN} hosts and countries",
+            name=f"{DOMAIN} hosts",
             update_interval=SLOW_INTERVAL,
         )
         self._runtime = data
@@ -254,7 +266,38 @@ class SlowCoordinator(SparkyCoordinator[SlowData]):
                 translation_domain=DOMAIN, translation_key="wrong_sparky"
             )
         self._runtime.key_info = key_info
-        return SlowData(
-            hosts=await self.client.hosts("1h"),
-            countries=await self.client.countries("1d"),
+        return SlowData(hosts=await self.client.hosts("1h"))
+
+
+class StatisticsCoordinator(SparkyCoordinator[StatisticsData]):
+    """Read the longer periods and the versions every 15 minutes."""
+
+    def __init__(
+        self, hass: HomeAssistant, entry: SparkyConfigEntry, client: SparkyClient
+    ) -> None:
+        """Set up the updates of the statistics."""
+        super().__init__(
+            hass,
+            entry,
+            client,
+            name=f"{DOMAIN} statistics",
+            update_interval=STATISTICS_INTERVAL,
         )
+
+    async def _async_fetch(self) -> StatisticsData:
+        return StatisticsData(
+            traffic={period: await self.client.traffic(period) for period in PERIODS},
+            countries={
+                period: await self.client.countries(period) for period in PERIODS
+            },
+            updates=await self._updates(),
+        )
+
+    async def _updates(self) -> dict[str, Any]:
+        try:
+            return await self.client.updates()
+        except SparkyError as err:
+            # A Sparky from before /api/v1/updates: the rest still works.
+            if err.status == HTTPStatus.NOT_FOUND:
+                return {}
+            raise

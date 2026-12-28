@@ -24,6 +24,7 @@ from .fake_sparky import KEY_INFO, SPARKY_ID, FakeSparky
 from .helpers import advance, entity_id, state, wait_for
 
 ATTR_STATE_CLASS = "state_class"
+COUNTRIES = "/api/v1/countries"
 
 
 @pytest.fixture
@@ -45,7 +46,15 @@ EXPECTED = {
     "hosts_with_problems": ("0", "hosts", None),
     "unread_notices": ("2", "notices", None),
     "unread_critical_notices": ("0", "notices", None),
+    "requests_last_day": ("19500", "requests", None),
+    "stopped_last_day": ("410", "requests", None),
+    "server_errors_last_day": ("3", "requests", None),
+    "signed_in_last_day": ("2100", "requests", None),
+    "new_bans_last_day": ("14", "bans", None),
+    "response_time_p95_last_day": ("190", "ms", SensorDeviceClass.DURATION),
     "countries_last_day": ("3", "countries", None),
+    "countries_last_month": ("3", "countries", None),
+    "known_vulnerabilities": ("0", "vulnerabilities", None),
 }
 
 
@@ -327,3 +336,71 @@ async def test_missing_or_wrong_sparky_id_fails_closed(
     await advance(hass, freezer, 600)
     assert len(fake_sparky.state.requests) == seen
     await wait_for(lambda: not fake_sparky.state.streams)
+
+
+async def test_each_period_has_its_own_figures(
+    hass: HomeAssistant, fake_sparky: FakeSparky, entry: MockConfigEntry
+) -> None:
+    """The day, the week and the month are asked for and kept apart."""
+    for period, requests in (("1d", 10), ("1w", 70), ("1m", 300)):
+        fake_sparky.state.traffic[period] = {"totals": {"requests": requests}}
+    entry.add_to_hass(hass)
+    assert await hass.config_entries.async_setup(entry.entry_id)
+    await hass.async_block_till_done()
+    for name, requests in (("day", "10"), ("week", "70"), ("month", "300")):
+        assert state(hass, "sensor", f"requests_last_{name}").state == requests
+        assert state(hass, "sensor", f"new_bans_last_{name}").state == STATE_UNKNOWN
+    asked = [seen.query["period"] for seen in fake_sparky.state.calls(COUNTRIES)]
+    assert sorted(asked) == ["1d", "1m", "1w"]
+
+
+@pytest.mark.usefixtures("init_integration")
+async def test_versions_and_updates(
+    hass: HomeAssistant, fake_sparky: FakeSparky, entry: MockConfigEntry
+) -> None:
+    """The versions, the age of what is fetched, and a failed fetch."""
+    assert state(hass, "sensor", "crowdsec_version").state == "v1.7.4"
+    rules = state(hass, "sensor", "crowdsec_rules_updated")
+    assert rules.state == "2026-12-27T04:00:12+00:00"
+    assert rules.attributes[ATTR_DEVICE_CLASS] == SensorDeviceClass.TIMESTAMP
+    assert rules.attributes["automatic"] is True
+    assert rules.attributes["last_try_ok"] is True
+    assert state(hass, "sensor", "bot_list_updated").state == STATE_UNKNOWN
+    problem = state(hass, "binary_sensor", "fetch_problem")
+    assert problem.state == "off"
+
+    fake_sparky.state.updates["sources"]["crowdsec_rules"]["ok"] = False
+    fake_sparky.state.updates["versions"]["crowdsec"] = None
+    await entry.runtime_data.statistics.async_refresh()
+    await hass.async_block_till_done()
+    problem = state(hass, "binary_sensor", "fetch_problem")
+    assert problem.state == "on"
+    assert problem.attributes["failed"] == ["crowdsec_rules"]
+    assert state(hass, "sensor", "crowdsec_version").state == STATE_UNKNOWN
+
+
+@pytest.mark.parametrize(
+    ("path", "status", "requests", "version"),
+    [
+        # A Sparky without the path: only its own sensors are unknown.
+        ("/api/v1/updates", 404, "19500", STATE_UNKNOWN),
+        ("/api/v1/traffic", 503, STATE_UNAVAILABLE, STATE_UNAVAILABLE),
+    ],
+)
+async def test_the_rest_works_without_the_statistics(
+    hass: HomeAssistant,
+    fake_sparky: FakeSparky,
+    entry: MockConfigEntry,
+    path: str,
+    status: int,
+    requests: str,
+    version: str,
+) -> None:
+    """A failure in the statistics does not stop the setup."""
+    fake_sparky.state.fail(path, status, "error")
+    entry.add_to_hass(hass)
+    assert await hass.config_entries.async_setup(entry.entry_id)
+    await hass.async_block_till_done()
+    assert state(hass, "sensor", "requests_last_hour").state == "812"
+    assert state(hass, "sensor", "requests_last_day").state == requests
+    assert state(hass, "sensor", "crowdsec_version").state == version

@@ -42,6 +42,12 @@
         "state": {
           "off": "mdi:lan-disconnect"
         }
+      },
+      "fetch_problem": {
+        "default": "mdi:cloud-download",
+        "state": {
+          "on": "mdi:cloud-alert"
+        }
       }
     },
     "sensor": {
@@ -92,6 +98,90 @@
       },
       "host_response_time_p95": {
         "default": "mdi:timer-outline"
+      },
+      "requests_last_day": {
+        "default": "mdi:swap-horizontal"
+      },
+      "stopped_last_day": {
+        "default": "mdi:hand-back-left"
+      },
+      "server_errors_last_day": {
+        "default": "mdi:alert-circle"
+      },
+      "signed_in_last_day": {
+        "default": "mdi:account-check"
+      },
+      "new_bans_last_day": {
+        "default": "mdi:cancel"
+      },
+      "response_time_p95_last_day": {
+        "default": "mdi:timer-outline"
+      },
+      "requests_last_week": {
+        "default": "mdi:swap-horizontal"
+      },
+      "stopped_last_week": {
+        "default": "mdi:hand-back-left"
+      },
+      "server_errors_last_week": {
+        "default": "mdi:alert-circle"
+      },
+      "signed_in_last_week": {
+        "default": "mdi:account-check"
+      },
+      "new_bans_last_week": {
+        "default": "mdi:cancel"
+      },
+      "response_time_p95_last_week": {
+        "default": "mdi:timer-outline"
+      },
+      "countries_last_week": {
+        "default": "mdi:earth"
+      },
+      "requests_last_month": {
+        "default": "mdi:swap-horizontal"
+      },
+      "stopped_last_month": {
+        "default": "mdi:hand-back-left"
+      },
+      "server_errors_last_month": {
+        "default": "mdi:alert-circle"
+      },
+      "signed_in_last_month": {
+        "default": "mdi:account-check"
+      },
+      "new_bans_last_month": {
+        "default": "mdi:cancel"
+      },
+      "response_time_p95_last_month": {
+        "default": "mdi:timer-outline"
+      },
+      "countries_last_month": {
+        "default": "mdi:earth"
+      },
+      "crowdsec_version": {
+        "default": "mdi:shield-bug"
+      },
+      "authelia_version": {
+        "default": "mdi:account-lock"
+      },
+      "caddy_version": {
+        "default": "mdi:router-network"
+      },
+      "crowdsec_rules_updated": {
+        "default": "mdi:shield-sync"
+      },
+      "country_database_updated": {
+        "default": "mdi:earth"
+      },
+      "cloudflare_networks_updated": {
+        "default": "mdi:cloud-check"
+      },
+      "bot_list_updated": {
+        "default": "mdi:robot"
+      },
+      "known_vulnerabilities": {
+        "default": "mdi:bug"
       }
     },
     "event": {

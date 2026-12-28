@@ -21,8 +21,15 @@ DEFAULT_PORT: Final = 443
 SUMMARY_INTERVAL: Final = timedelta(seconds=30)
 FAST_REFRESH_COOLDOWN: Final = 5.0
 
-# How often the hosts, the countries and the key are read.
+# How often the hosts and the key are read.
 SLOW_INTERVAL: Final = timedelta(minutes=5)
+
+# How often the figures for a day, a week and a month are read, and the
+# versions and the age of what Sparky fetches.
+STATISTICS_INTERVAL: Final = timedelta(minutes=15)
+
+# Sparky's names for the periods, and what the sensors call them.
+PERIODS: Final = {"1d": "day", "1w": "week", "1m": "month"}
 
 # The stream reconnects after STREAM_BACKOFF_MIN seconds, doubling the wait
 # up to STREAM_BACKOFF_MAX seconds.

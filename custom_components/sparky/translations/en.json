@@ -96,6 +96,14 @@
       },
       "stream": {
         "name": "Stream"
+      },
+      "fetch_problem": {
+        "name": "Fetch problem",
+        "state_attributes": {
+          "failed": {
+            "name": "Failed"
+          }
+        }
       }
     },
     "sensor": {
@@ -171,6 +179,162 @@
       },
       "host_response_time_p95": {
         "name": "{host} response time p95"
+      },
+      "requests_last_day": {
+        "name": "Requests last day",
+        "unit_of_measurement": "requests"
+      },
+      "stopped_last_day": {
+        "name": "Stopped last day",
+        "unit_of_measurement": "requests"
+      },
+      "server_errors_last_day": {
+        "name": "Server errors last day",
+        "unit_of_measurement": "requests"
+      },
+      "signed_in_last_day": {
+        "name": "Signed-in requests last day",
+        "unit_of_measurement": "requests"
+      },
+      "new_bans_last_day": {
+        "name": "New bans last day",
+        "unit_of_measurement": "bans"
+      },
+      "response_time_p95_last_day": {
+        "name": "Response time p95 last day"
+      },
+      "requests_last_week": {
+        "name": "Requests last week",
+        "unit_of_measurement": "requests"
+      },
+      "stopped_last_week": {
+        "name": "Stopped last week",
+        "unit_of_measurement": "requests"
+      },
+      "server_errors_last_week": {
+        "name": "Server errors last week",
+        "unit_of_measurement": "requests"
+      },
+      "signed_in_last_week": {
+        "name": "Signed-in requests last week",
+        "unit_of_measurement": "requests"
+      },
+      "new_bans_last_week": {
+        "name": "New bans last week",
+        "unit_of_measurement": "bans"
+      },
+      "response_time_p95_last_week": {
+        "name": "Response time p95 last week"
+      },
+      "countries_last_week": {
+        "name": "Countries last week",
+        "unit_of_measurement": "countries",
+        "state_attributes": {
+          "top": {
+            "name": "Top countries"
+          }
+        }
+      },
+      "requests_last_month": {
+        "name": "Requests last month",
+        "unit_of_measurement": "requests"
+      },
+      "stopped_last_month": {
+        "name": "Stopped last month",
+        "unit_of_measurement": "requests"
+      },
+      "server_errors_last_month": {
+        "name": "Server errors last month",
+        "unit_of_measurement": "requests"
+      },
+      "signed_in_last_month": {
+        "name": "Signed-in requests last month",
+        "unit_of_measurement": "requests"
+      },
+      "new_bans_last_month": {
+        "name": "New bans last month",
+        "unit_of_measurement": "bans"
+      },
+      "response_time_p95_last_month": {
+        "name": "Response time p95 last month"
+      },
+      "countries_last_month": {
+        "name": "Countries last month",
+        "unit_of_measurement": "countries",
+        "state_attributes": {
+          "top": {
+            "name": "Top countries"
+          }
+        }
+      },
+      "crowdsec_version": {
+        "name": "CrowdSec version"
+      },
+      "authelia_version": {
+        "name": "Authelia version"
+      },
+      "caddy_version": {
+        "name": "Caddy version"
+      },
+      "crowdsec_rules_updated": {
+        "name": "CrowdSec rules updated",
+        "state_attributes": {
+          "automatic": {
+            "name": "Fetched automatically"
+          },
+          "last_try": {
+            "name": "Last try"
+          },
+          "last_try_ok": {
+            "name": "Last try went well"
+          }
+        }
+      },
+      "country_database_updated": {
+        "name": "Country database updated",
+        "state_attributes": {
+          "automatic": {
+            "name": "Fetched automatically"
+          },
+          "last_try": {
+            "name": "Last try"
+          },
+          "last_try_ok": {
+            "name": "Last try went well"
+          }
+        }
+      },
+      "cloudflare_networks_updated": {
+        "name": "Cloudflare networks updated",
+        "state_attributes": {
+          "automatic": {
+            "name": "Fetched automatically"
+          },
+          "last_try": {
+            "name": "Last try"
+          },
+          "last_try_ok": {
+            "name": "Last try went well"
+          }
+        }
+      },
+      "bot_list_updated": {
+        "name": "Bot list updated",
+        "state_attributes": {
+          "automatic": {
+            "name": "Fetched automatically"
+          },
+          "last_try": {
+            "name": "Last try"
+          },
+          "last_try_ok": {
+            "name": "Last try went well"
+          }
+        }
+      },
+      "known_vulnerabilities": {
+        "name": "Known vulnerabilities",
+        "unit_of_measurement": "vulnerabilities"
       }
     },
     "event": {

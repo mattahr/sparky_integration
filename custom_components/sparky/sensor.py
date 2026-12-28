@@ -17,15 +17,22 @@ from homeassistant.const import EntityCategory, UnitOfInformation, UnitOfTime
 from homeassistant.core import HomeAssistant, callback
 from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
 
-from .coordinator import SlowCoordinator, SlowData, SummaryCoordinator
-from .entity import SparkyEntity, as_counts, as_number, as_time, dig
+from .const import PERIODS
+from .coordinator import (
+    SlowCoordinator,
+    SlowData,
+    StatisticsCoordinator,
+    StatisticsData,
+    SummaryCoordinator,
+)
+from .entity import SparkyEntity, as_bool, as_counts, as_number, as_time, dig
 from .models import SparkyConfigEntry
 
 PARALLEL_UPDATES = 0
 
 TOP_COUNTRIES = 10
 
-type Value = int | float | datetime | None
+type Value = int | float | str | datetime | None
 
 
 @dataclass(frozen=True, kw_only=True)
@@ -37,11 +44,11 @@ class SparkySensorDescription(SensorEntityDescription):
 
 
 @dataclass(frozen=True, kw_only=True)
-class SparkySlowSensorDescription(SensorEntityDescription):
-    """A sensor read from the hosts and countries."""
+class SparkyStatisticsSensorDescription(SensorEntityDescription):
+    """A sensor read from the longer periods and the versions."""
 
-    value_fn: Callable[[SlowData], Value]
-    attr_fn: Callable[[SlowData], dict[str, Any] | None] | None = None
+    value_fn: Callable[[StatisticsData], Value]
+    attr_fn: Callable[[StatisticsData], dict[str, Any] | None] | None = None
 
 
 @dataclass(frozen=True, kw_only=True)
@@ -113,8 +120,12 @@ SUMMARY_SENSORS: tuple[SparkySensorDescription, ...] = (
 )
 
 
-def _countries(slow: SlowData) -> list[dict[str, Any]] | None:
-    rows = dig(slow.countries, "countries")
+def _total(period: str, name: str) -> Callable[[StatisticsData], Value]:
+    return lambda data: as_number(dig(data.traffic.get(period), "totals", name))
+
+
+def _countries(answer: Any) -> list[dict[str, Any]] | None:
+    rows = dig(answer, "countries")
     if not isinstance(rows, list):
         return None
     return [
@@ -124,25 +135,123 @@ def _countries(slow: SlowData) -> list[dict[str, Any]] | None:
     ]
 
 
-def _countries_count(slow: SlowData) -> Value:
-    countries = _countries(slow)
-    return len(countries) if countries is not None else None
+def _countries_count(period: str) -> Callable[[StatisticsData], Value]:
+    def count(data: StatisticsData) -> Value:
+        countries = _countries(data.countries.get(period))
+        return len(countries) if countries is not None else None
+
+    return count
 
 
-def _top_countries(slow: SlowData) -> dict[str, Any] | None:
-    countries = _countries(slow)
-    if countries is None:
-        return None
-    ranked = sorted(countries, key=lambda row: row["requests"] or 0, reverse=True)
-    return {"top": ranked[:TOP_COUNTRIES]}
+def _top_countries(period: str) -> Callable[[StatisticsData], dict[str, Any] | None]:
+    def top(data: StatisticsData) -> dict[str, Any] | None:
+        countries = _countries(data.countries.get(period))
+        if countries is None:
+            return None
+        ranked = sorted(countries, key=lambda row: row["requests"] or 0, reverse=True)
+        return {"top": ranked[:TOP_COUNTRIES]}
+
+    return top
 
 
-COUNTRIES_SENSOR = SparkySlowSensorDescription(
-    key="countries_last_day",
-    translation_key="countries_last_day",
-    state_class=SensorStateClass.MEASUREMENT,
-    value_fn=_countries_count,
-    attr_fn=_top_countries,
+def _period_sensors(
+    period: str, name: str
+) -> tuple[SparkyStatisticsSensorDescription, ...]:
+    """Return the sensors for the last day, week or month."""
+    counts = tuple(
+        SparkyStatisticsSensorDescription(
+            key=f"{key}_last_{name}",
+            translation_key=f"{key}_last_{name}",
+            state_class=SensorStateClass.MEASUREMENT,
+            value_fn=_total(period, field),
+        )
+        for key, field in (
+            ("requests", "requests"),
+            ("stopped", "stopped"),
+            ("server_errors", "server_errors"),
+            ("signed_in", "signed_in"),
+            ("new_bans", "bans"),
+        )
+    )
+    return (
+        *counts,
+        SparkyStatisticsSensorDescription(
+            key=f"response_time_p95_last_{name}",
+            translation_key=f"response_time_p95_last_{name}",
+            device_class=SensorDeviceClass.DURATION,
+            native_unit_of_measurement=UnitOfTime.MILLISECONDS,
+            suggested_display_precision=0,
+            state_class=SensorStateClass.MEASUREMENT,
+            value_fn=_total(period, "p95_ms"),
+        ),
+        SparkyStatisticsSensorDescription(
+            key=f"countries_last_{name}",
+            translation_key=f"countries_last_{name}",
+            state_class=SensorStateClass.MEASUREMENT,
+            value_fn=_countries_count(period),
+            attr_fn=_top_countries(period),
+        ),
+    )
+
+
+def _version(component: str) -> SparkyStatisticsSensorDescription:
+    def version(data: StatisticsData) -> Value:
+        found = dig(data.updates, "versions", component)
+        return found if isinstance(found, str) else None
+
+    return SparkyStatisticsSensorDescription(
+        key=f"{component}_version",
+        translation_key=f"{component}_version",
+        entity_category=EntityCategory.DIAGNOSTIC,
+        value_fn=version,
+    )
+
+
+def _source(source: str) -> SparkyStatisticsSensorDescription:
+    def attributes(data: StatisticsData) -> dict[str, Any] | None:
+        found = dig(data.updates, "sources", source)
+        if not isinstance(found, dict):
+            return None
+        last_try = as_time(found.get("last_try"))
+        return {
+            "automatic": as_bool(found.get("automatic")),
+            "last_try": last_try.isoformat() if last_try else None,
+            "last_try_ok": as_bool(found.get("ok")),
+        }
+
+    return SparkyStatisticsSensorDescription(
+        key=f"{source}_updated",
+        translation_key=f"{source}_updated",
+        device_class=SensorDeviceClass.TIMESTAMP,
+        entity_category=EntityCategory.DIAGNOSTIC,
+        value_fn=lambda data: as_time(dig(data.updates, "sources", source, "updated")),
+        attr_fn=attributes,
+    )
+
+
+STATISTICS_SENSORS: tuple[SparkyStatisticsSensorDescription, ...] = (
+    *(
+        sensor
+        for period, name in PERIODS.items()
+        for sensor in _period_sensors(period, name)
+    ),
+    *(_version(component) for component in ("crowdsec", "authelia", "caddy")),
+    *(
+        _source(source)
+        for source in (
+            "crowdsec_rules",
+            "country_database",
+            "cloudflare_networks",
+            "bot_list",
+        )
+    ),
+    SparkyStatisticsSensorDescription(
+        key="known_vulnerabilities",
+        translation_key="known_vulnerabilities",
+        state_class=SensorStateClass.MEASUREMENT,
+        entity_category=EntityCategory.DIAGNOSTIC,
+        value_fn=lambda data: as_number(dig(data.updates, "vulnerabilities", "found")),
+    ),
 )
 
 HOST_SENSORS: tuple[SparkyHostSensorDescription, ...] = (
@@ -192,7 +301,10 @@ async def async_setup_entry(
         SparkySummarySensor(data.summary, entry, description)
         for description in SUMMARY_SENSORS
     ]
-    entities.append(SparkySlowSensor(data.slow, entry, COUNTRIES_SENSOR))
+    entities.extend(
+        SparkyStatisticsSensor(data.statistics, entry, description)
+        for description in STATISTICS_SENSORS
+    )
     async_add_entities(entities)
 
     known: set[int] = set()
@@ -240,16 +352,16 @@ class SparkySummarySensor(SparkyEntity[SummaryCoordinator], SensorEntity):
         return self.entity_description.attr_fn(self.coordinator.data)
 
 
-class SparkySlowSensor(SparkyEntity[SlowCoordinator], SensorEntity):
-    """A sensor read from the hosts and countries."""
+class SparkyStatisticsSensor(SparkyEntity[StatisticsCoordinator], SensorEntity):
+    """A sensor read from the longer periods and the versions."""
 
-    entity_description: SparkySlowSensorDescription
+    entity_description: SparkyStatisticsSensorDescription
 
     def __init__(
         self,
-        coordinator: SlowCoordinator,
+        coordinator: StatisticsCoordinator,
         entry: SparkyConfigEntry,
-        description: SparkySlowSensorDescription,
+        description: SparkyStatisticsSensorDescription,
     ) -> None:
         """Set up the sensor."""
         super().__init__(coordinator, entry, description.key)

@@ -6,17 +6,19 @@ A Home Assistant integration for Sparky, a reverse proxy manager for home labs. 
 
 ![A dashboard with Sparky's requests, stopped requests, bans per hour, status, response time and top countries](docs/images/dashboard.png)
 
-*The picture is drawn with made-up figures, to show the dashboard below. It is not a screenshot.*
+*The picture is drawn with made-up figures. It is not a screenshot. The dashboard itself is in [`examples/dashboard.yaml`](examples/dashboard.yaml).*
 
 ## What it does
 
-- **Sensors** for Sparky's last hour: requests, stopped requests, server errors, signed-in requests and the response time, plus active bans, certificates, hosts with problems, unread notices, the last backup, free disk space and the countries of the last day.
-- **Binary sensors** for the protection, the traffic from the internet, each of Sparky's components and the stream of notices.
+- **Sensors** for Sparky's last hour: requests, stopped requests, server errors, signed-in requests and the response time, plus active bans, certificates, hosts with problems, unread notices, the last backup and free disk space.
+- **Sensors for the last day, week and month:** the same traffic figures, new bans, the response time and the countries, with the 10 largest.
+- **Sensors for updates:** the versions of CrowdSec, Authelia and Caddy, known vulnerabilities in them, and when CrowdSec's rules, the country database, Cloudflare's networks and the bot list were updated.
+- **Binary sensors** for the protection, the traffic from the internet, each of Sparky's components, failed updates and the stream of notices.
 - **An event entity**, Notices, that gets one event per notice from Sparky, with the notice's level as the event type.
 - **A service**, `sparky.ban_address`, that bans one IPv4 address in Sparky for 1 to 168 hours.
 - **Repairs** when Sparky switches the key off, does not accept Home Assistant's address, is in safe mode, or presents a new certificate.
 
-Sparky is polled every 30 seconds for the summary and every 5 minutes for the hosts, the countries and the key. Notices arrive at once over a stream that Home Assistant keeps open to Sparky.
+Sparky is polled every 30 seconds for the summary and every 5 minutes for the hosts and the key, and every 15 minutes for the longer periods, the countries and the updates. Notices arrive at once over a stream that Home Assistant keeps open to Sparky.
 
 ## Installation
 
@@ -38,13 +40,13 @@ Open **Settings › API keys** in Sparky and create a key for Home Assistant.
 
 Sparky shows the key once. It also shows the address to use and the fingerprint of its own certificate. Keep the page open while you set up the integration.
 
-A key works only from inside the home network, on Sparky's own port, and only while the admin who created it is still an admin.
+A key works only from inside the home network, and only while the admin who created it is still an admin. It works on Sparky's own port, 18444, and also on 443 when **Sparky on 443** is on in Sparky, but then only with Sparky's name and not with an IP address.
 
 ## Setup
 
 In Home Assistant, open **Settings › Devices & services › Add integration** and choose **Sparky**. Enter the address that Sparky showed and the key.
 
-- **With a name**, for example `https://sparky.example.org:18444`, Home Assistant checks Sparky's certificate like any other HTTPS site. Sparky has an ACME certificate for its name.
+- **With a name**, for example `https://sparky.example.org` when Sparky on 443 is on, and otherwise `https://sparky.example.org:18444`, Home Assistant checks Sparky's certificate like any other HTTPS site. Sparky has an ACME certificate for its name.
 - **With an IPv4 address**, for example `https://192.168.1.10:18444`, there is no certificate that Home Assistant can check. It shows the fingerprint of the certificate it sees instead. Compare it with the fingerprint in Sparky, and confirm only if they are the same. The key is sent only after you confirm, and Home Assistant then accepts no other certificate. When Sparky renews its own certificate, a repair shows the new fingerprint for you to compare again.
 
 The address must use HTTPS. The same Sparky cannot be added twice: it is known by its id, so a new address or a restore of Sparky on a new server keeps the same device. To change the address later, use **Reconfigure** on the integration. It accepts only the same Sparky.
@@ -71,7 +73,14 @@ All entities belong to one device, named after Sparky. In the examples below the
 | Unread notices, Unread critical notices | sensor | Notices nobody has read in Sparky. |
 | Last backup | sensor, timestamp | The last backup that went well. |
 | Free disk space | sensor, data size, diagnostic | Free space on Sparky's disk. |
-| Countries last day | sensor | Countries with traffic in the last day, with the attribute `top`: the 10 largest and their requests. |
+| Requests, Stopped, Server errors and Signed-in requests, each for last day, last week and last month | sensor | The same as for the last hour, for the longer periods. |
+| New bans last day, last week, last month | sensor | Bans that began in the period, without the community's list and the blocklists. |
+| Response time p95 last day, last week, last month | sensor, duration in ms | The 95th percentile of the response time in the period. |
+| Countries last day, last week, last month | sensor | Countries with traffic in the period, with the attribute `top`: the 10 largest and their requests. |
+| CrowdSec version, Authelia version, Caddy version | sensor, diagnostic | The versions that run. |
+| CrowdSec rules updated, Country database updated, Cloudflare networks updated, Bot list updated | sensor, timestamp, diagnostic | How old the data that Sparky uses is; for the country database, the first day of its month. The attributes are `automatic` (Sparky fetches it on its own), `last_try` and `last_try_ok`. |
+| Known vulnerabilities | sensor, diagnostic | Publicly known vulnerabilities in Sparky's parts. Unknown when the check is off in Sparky. |
+| Fetch problem | binary sensor, problem, diagnostic | On when the last fetch of any of these failed, with the names in the attribute `failed`. |
 | Notices | event | One event per notice, see below. |
 | *Host* requests, *Host* response time p95, *Host* problem | sensor, sensor and binary sensor | The same per host. They are disabled from the start; enable the ones you want. |
 
@@ -145,69 +154,13 @@ Sparky refuses to ban private and reserved addresses, networks marked Never ban,
 
 **Your home's external address can be banned.** Sparky exempts it only from its traps, not from a key. Someone on your guest network, or a device at home that reaches a host by its public name, can then get the whole home banned from your public hosts, unless someone there is signed in to Sparky or an admin has signed in lately. To prevent it, add the address as a network of its own, for example `203.0.113.5/32`, with **Never ban** under **Hosts › Networks** in Sparky. Sparky then counts everyone who shares the address as one of your own networks, so check which sign-in your hosts require from it. Change the network when your external address changes.
 
-## A dashboard to paste
+## Examples
 
-Open a dashboard, choose **Edit › Raw configuration editor**, and paste this as a view. Change `sparky` in the entity ids if your device has another name.
+The files in [`examples`](examples) are ready to copy. Their entity ids are for a device named Sparky; change `sparky` in them if yours has another name.
 
-```yaml
-title: Sparky
-path: sparky
-cards:
-  - type: history-graph
-    title: Traffic
-    hours_to_show: 24
-    entities:
-      - entity: sensor.sparky_requests_last_hour
-        name: Requests
-      - entity: sensor.sparky_stopped_last_hour
-        name: Stopped
-      - entity: sensor.sparky_server_errors_last_hour
-        name: Server errors
-  - type: statistics-graph
-    title: Per hour
-    chart_type: bar
-    period: hour
-    days_to_show: 2
-    stat_types:
-      - mean
-    entities:
-      - entity: sensor.sparky_requests_last_hour
-        name: Requests
-      - entity: sensor.sparky_active_bans
-        name: Active bans
-  - type: entities
-    title: Status
-    entities:
-      - entity: binary_sensor.sparky_protection
-      - entity: binary_sensor.sparky_traffic_from_the_internet
-      - entity: binary_sensor.sparky_panel
-      - entity: binary_sensor.sparky_internal_edge
-      - entity: binary_sensor.sparky_external_edge
-      - entity: binary_sensor.sparky_crowdsec
-      - entity: binary_sensor.sparky_appsec
-      - entity: binary_sensor.sparky_authelia
-      - entity: sensor.sparky_hosts_with_problems
-      - entity: sensor.sparky_unread_notices
-      - entity: sensor.sparky_next_certificate_expiry
-      - entity: sensor.sparky_last_backup
-  - type: gauge
-    name: Response time p95
-    entity: sensor.sparky_response_time_p95
-    min: 0
-    max: 1000
-    severity:
-      green: 0
-      yellow: 300
-      red: 700
-  - type: markdown
-    title: Countries, last day
-    content: |
-      | Country | Requests |
-      |:--|--:|
-      {% for row in state_attr('sensor.sparky_countries_last_day', 'top') or [] -%}
-      | {{ row.code }} | {{ row.requests }} |
-      {% endfor %}
-```
+- [`dashboard.yaml`](examples/dashboard.yaml) is the dashboard in the picture, and a second view with the figures for the day, week and month, the versions and the updates. Create an empty dashboard, choose **Edit › Raw configuration editor**, and replace everything with the file.
+- [`notifications.yaml`](examples/notifications.yaml) sends a notification for a critical notice, when the protection is down, when Home Assistant has no contact with Sparky, when the backup is old, when an update has failed for a day, and when a part has a known vulnerability.
+- [`automations.yaml`](examples/automations.yaml) has a weekly report, a warning when Sparky stops unusually many requests, and a ban for a day of addresses that guess passwords. The last one needs a key with the level **Read and stop**.
 
 ## Blueprints
 
@@ -223,7 +176,7 @@ Two blueprints for automations are in [`blueprints/automation/sparky`](blueprint
 
 ## Security
 
-- **What the key can do:** read Sparky's summary, hosts, countries and notices, keep the stream of notices open, and, with the level Read and stop, ban one public IPv4 address at a time for at most a week. Sparky's own guards decide which addresses can be banned, and keys share a cap of 20 bans an hour.
+- **What the key can do:** read Sparky's summary, hosts, traffic, countries, versions and notices, keep the stream of notices open, and, with the level Read and stop, ban one public IPv4 address at a time for at most a week. Sparky's own guards decide which addresses can be banned, and keys share a cap of 20 bans an hour.
 - **What the key cannot do:** let traffic in, change hosts or settings, lift bans, manage keys, or reach Sparky from outside the home network. It works only from the addresses it is bound to, and only while its creator is an admin. In safe mode no key works.
 - **Why a stream instead of Sparky's webhook:** with the stream, Home Assistant connects out to Sparky with the key, over HTTPS that it checks. Home Assistant needs no open port and no secret webhook address that anyone who learns it could post to, and Sparky does not need to reach Home Assistant at all. Notices missed while the stream was down are fetched afterwards, which a webhook cannot do.
 - **The key in Home Assistant** is kept in the config entry. It never appears in logs, errors or diagnostics; the diagnostics also leave out the fingerprint and Sparky's address. With an IPv4 address, the key is sent only to the certificate you confirmed.

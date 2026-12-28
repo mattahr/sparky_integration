@@ -1,0 +1,110 @@
+# Notifications from Sparky. Copy the ones you want into automations.yaml.
+#
+# To paste one in the interface instead, open Settings > Automations & scenes,
+# create an automation, choose Edit in YAML, and paste it without the leading
+# dash and with two spaces less in front of each line.
+#
+# `notify.notify` reaches the default notifier. For your phone, use its own
+# action, for example `notify.mobile_app_my_phone`.
+
+- id: sparky_critical_notice
+  alias: Sparky - critical notice
+  description: Sends each critical notice from Sparky at once.
+  triggers:
+    - trigger: event.received
+      target:
+        entity_id: event.sparky_notices
+      options:
+        event_type:
+          - critical
+  conditions:
+    # Skips what Home Assistant fetched afterwards, for example after a restart.
+    - condition: template
+      value_template: "{{ not trigger.to_state.attributes.replayed }}"
+  actions:
+    - action: notify.notify
+      data:
+        title: Sparky
+        message: "{{ trigger.to_state.attributes.message }}"
+  mode: queued
+  max: 10
+
+- id: sparky_protection_down
+  alias: Sparky - the protection is not working
+  description: Tells when the protection has had a problem for five minutes.
+  triggers:
+    - trigger: state
+      entity_id: binary_sensor.sparky_protection
+      to: "on"
+      for: "00:05:00"
+  actions:
+    - action: notify.notify
+      data:
+        title: Sparky
+        message: The protection has not worked for five minutes.
+
+- id: sparky_unavailable
+  alias: Sparky - no contact
+  description: Tells when Home Assistant has not reached Sparky for ten minutes.
+  triggers:
+    - trigger: state
+      entity_id: binary_sensor.sparky_protection
+      to: unavailable
+      for: "00:10:00"
+  actions:
+    - action: notify.notify
+      data:
+        title: Sparky
+        message: Home Assistant has not reached Sparky for ten minutes.
+
+- id: sparky_old_backup
+  alias: Sparky - the backup is old
+  description: Checks every morning that the last good backup is under two days old.
+  triggers:
+    - trigger: time
+      at: "08:00:00"
+  conditions:
+    - condition: template
+      value_template: >-
+        {% set last = states('sensor.sparky_last_backup') | as_datetime(none) %}
+        {{ last is not none and now() - last > timedelta(days=2) }}
+  actions:
+    - action: notify.notify
+      data:
+        title: Sparky
+        message: >-
+          The last good backup is from
+          {{ (states('sensor.sparky_last_backup') | as_datetime | as_local).strftime('%Y-%m-%d %H:%M') }}.
+
+- id: sparky_fetch_problem
+  alias: Sparky - an update failed
+  description: >-
+    Tells when CrowdSec's rules, the country database, Cloudflare's networks or
+    the bot list could not be updated for a day.
+  triggers:
+    - trigger: state
+      entity_id: binary_sensor.sparky_fetch_problem
+      to: "on"
+      for: "24:00:00"
+  actions:
+    - action: notify.notify
+      data:
+        title: Sparky
+        message: >-
+          Sparky could not update:
+          {{ state_attr('binary_sensor.sparky_fetch_problem', 'failed') | join(', ') | replace('_', ' ') }}.
+
+- id: sparky_vulnerabilities
+  alias: Sparky - known vulnerabilities
+  description: Tells when a part of Sparky has a vulnerability that is publicly known.
+  triggers:
+    - trigger: numeric_state
+      entity_id: sensor.sparky_known_vulnerabilities
+      above: 0
+  actions:
+    - action: notify.notify
+      data:
+        title: Sparky
+        message: >-
+          {{ states('sensor.sparky_known_vulnerabilities') }} known
+          vulnerabilities in Sparky's parts. See whether there is a new version.

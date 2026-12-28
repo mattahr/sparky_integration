@@ -104,6 +104,61 @@ COUNTRIES: dict[str, Any] = {
     ],
 }
 
+TRAFFIC: dict[str, Any] = {
+    "period": "1d",
+    "from": "2026-12-26T10:35:00Z",
+    "step_s": 300,
+    "totals": {
+        "requests": 19500,
+        "stopped": 410,
+        "server_errors": 3,
+        "signed_in": 2100,
+        "bans": 14,
+        "p95_ms": 190,
+    },
+    "points": [],
+}
+
+UPDATES: dict[str, Any] = {
+    "versions": {
+        "sparky": "1.4.0",
+        "crowdsec": "v1.7.4",
+        "authelia": "v4.39.15",
+        "caddy": "v2.11.9",
+    },
+    "vulnerabilities": {
+        "enabled": True,
+        "found": 0,
+        "checked": "2026-12-27T04:00:00Z",
+    },
+    "sources": {
+        "crowdsec_rules": {
+            "automatic": True,
+            "updated": "2026-12-27T04:00:12Z",
+            "ok": True,
+            "last_try": "2026-12-27T04:00:12Z",
+        },
+        "country_database": {
+            "automatic": True,
+            "updated": "2026-12-01T00:00:00Z",
+            "ok": None,
+            "last_try": None,
+        },
+        "cloudflare_networks": {
+            "automatic": True,
+            "updated": "2026-12-24T00:00:00Z",
+            "ok": True,
+            "last_try": "2026-12-24T03:10:00Z",
+        },
+        "bot_list": {
+            "automatic": False,
+            "updated": None,
+            "ok": None,
+            "last_try": None,
+        },
+    },
+}
+
 NOTICE: dict[str, Any] = {
     "id": 812,
     "source": "sparky",
@@ -161,6 +216,9 @@ class FakeState:
     summary: dict[str, Any] = field(default_factory=lambda: copy.deepcopy(SUMMARY))
     hosts: dict[str, Any] = field(default_factory=lambda: copy.deepcopy(HOSTS))
     countries: dict[str, Any] = field(default_factory=lambda: copy.deepcopy(COUNTRIES))
+    # The answer per period; a period that is not there gets TRAFFIC.
+    traffic: dict[str, dict[str, Any]] = field(default_factory=dict)
+    updates: dict[str, Any] = field(default_factory=lambda: copy.deepcopy(UPDATES))
     notices: list[dict[str, Any]] = field(default_factory=list)
     bans: dict[str, str] = field(default_factory=dict)
     failures: dict[str, list[Failure]] = field(default_factory=dict)
@@ -254,6 +312,8 @@ class FakeSparky:
         app.router.add_get("/api/v1/summary", self._summary)
         app.router.add_get("/api/v1/hosts", self._hosts)
         app.router.add_get("/api/v1/countries", self._countries)
+        app.router.add_get("/api/v1/traffic", self._traffic)
+        app.router.add_get("/api/v1/updates", self._updates)
         app.router.add_get("/api/v1/notices", self._notices)
         app.router.add_get("/api/v1/events", self._events)
         app.router.add_post("/api/v1/bans", self._ban)
@@ -327,6 +387,13 @@ class FakeSparky:
 
     async def _hosts(self, request: web.Request) -> web.Response:
         return web.json_response(self.state.hosts)
+
+    async def _traffic(self, request: web.Request) -> web.Response:
+        period = request.query["period"]
+        return web.json_response(self.state.traffic.get(period, TRAFFIC))
+
+    async def _updates(self, request: web.Request) -> web.Response:
+        return web.json_response(self.state.updates)
 
     async def _countries(self, request: web.Request) -> web.Response:
         return web.json_response(self.state.countries)

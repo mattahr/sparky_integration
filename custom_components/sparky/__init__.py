@@ -13,7 +13,12 @@ from homeassistant.helpers.typing import ConfigType
 
 from .api import SparkyClient
 from .const import CONF_API_KEY, CONF_FINGERPRINT, CONF_URL, DOMAIN
-from .coordinator import DATA_AUTH, SlowCoordinator, SummaryCoordinator
+from .coordinator import (
+    DATA_AUTH,
+    SlowCoordinator,
+    StatisticsCoordinator,
+    SummaryCoordinator,
+)
 from .event import signal_notice
 from .models import SparkyConfigEntry, SparkyData
 from .services import async_setup_services
@@ -46,9 +51,13 @@ async def async_setup_entry(hass: HomeAssistant, entry: SparkyConfigEntry) -> bo
     data = SparkyData(client=client)
     data.slow = SlowCoordinator(hass, entry, client, data)
     data.summary = SummaryCoordinator(hass, entry, client)
+    data.statistics = StatisticsCoordinator(hass, entry, client)
     # The slow one reads the key first: it checks that this is the same Sparky.
     await data.slow.async_config_entry_first_refresh()
     await data.summary.async_config_entry_first_refresh()
+    # The rest works without the statistics, so a failure here only makes their
+    # sensors unavailable until the next update.
+    await data.statistics.async_refresh()
 
     @callback
     def _notice(notice: dict[str, Any], replayed: bool) -> None:

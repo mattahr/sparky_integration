@@ -10,7 +10,7 @@ from homeassistant.config_entries import ConfigEntry
 from .api import SparkyClient
 
 if TYPE_CHECKING:
-    from .coordinator import SlowCoordinator, SummaryCoordinator
+    from .coordinator import SlowCoordinator, StatisticsCoordinator, SummaryCoordinator
     from .stream import NoticeStream
 
 type SparkyConfigEntry = ConfigEntry[SparkyData]
@@ -25,4 +25,5 @@ class SparkyData:
     key_info: dict[str, Any] = field(default_factory=dict)
     summary: SummaryCoordinator = field(init=False)
     slow: SlowCoordinator = field(init=False)
+    statistics: StatisticsCoordinator = field(init=False)
     stream: NoticeStream = field(init=False)

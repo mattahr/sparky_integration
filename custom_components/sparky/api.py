@@ -276,6 +276,16 @@ class SparkyClient:
             await self._request("GET", "/api/v1/countries", params={"period": period})
         )
 
+    async def traffic(self, period: str) -> dict[str, Any]:
+        """Return the traffic of a period, with its totals."""
+        return _as_dict(
+            await self._request("GET", "/api/v1/traffic", params={"period": period})
+        )
+
+    async def updates(self) -> dict[str, Any]:
+        """Return the versions, and the age of what Sparky fetches."""
+        return _as_dict(await self._request("GET", "/api/v1/updates"))
+
     async def notices(
         self, after: int | None, limit: int = 200
     ) -> list[dict[str, Any]]:

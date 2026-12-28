@@ -1,0 +1,71 @@
+# Simple automations with Sparky's figures. Copy the ones you want into
+# automations.yaml, or paste one in the interface as notifications.yaml says.
+
+- id: sparky_weekly_report
+  alias: Sparky - weekly report
+  description: Sends the week's figures on Monday morning.
+  triggers:
+    - trigger: time
+      at: "08:00:00"
+  conditions:
+    - condition: time
+      weekday:
+        - mon
+  actions:
+    - action: notify.notify
+      data:
+        title: Sparky, last week
+        message: >-
+          {{ states('sensor.sparky_requests_last_week') }} requests,
+          {{ states('sensor.sparky_stopped_last_week') }} stopped and
+          {{ states('sensor.sparky_new_bans_last_week') }} new bans.
+          Most requests came from
+          {{ (state_attr('sensor.sparky_countries_last_week', 'top') or [])[:3]
+             | map(attribute='code') | join(', ') }}.
+
+- id: sparky_many_stopped
+  alias: Sparky - many stopped requests
+  description: >-
+    Tells when Sparky has stopped more than 500 requests in the last hour. Set
+    the limit after what is normal for you.
+  triggers:
+    - trigger: numeric_state
+      entity_id: sensor.sparky_stopped_last_hour
+      above: 500
+      for: "00:05:00"
+  actions:
+    - action: notify.notify
+      data:
+        title: Sparky
+        message: >-
+          Sparky stopped {{ states('sensor.sparky_stopped_last_hour') }} requests
+          in the last hour.
+
+# This one bans, so the key needs the level Read and stop. The blueprint
+# ban_on_notice.yaml does the same with choices for level, kinds and hours.
+- id: sparky_ban_password_guesser
+  alias: Sparky - ban password guessers for a day
+  description: Bans an address for 24 hours when it was stopped for guessing passwords.
+  triggers:
+    - trigger: event.received
+      target:
+        entity_id: event.sparky_notices
+      options:
+        event_type:
+          - warning
+          - critical
+  conditions:
+    - condition: template
+      value_template: >-
+        {% set notice = trigger.to_state.attributes %}
+        {{ notice.kind == 'guess_banned' and notice.address
+           and not notice.replayed and not notice.test }}
+  actions:
+    - action: sparky.ban_address
+      data:
+        config_entry_id: "{{ config_entry_id('event.sparky_notices') }}"
+        address: "{{ trigger.to_state.attributes.address }}"
+        hours: 24
+        reason: Password guessing
+  mode: queued
+  max: 10

@@ -1,0 +1,126 @@
+# A dashboard for Sparky. The first view is the one in the README's picture.
+#
+# Create an empty dashboard, open Edit > Raw configuration editor, and replace
+# everything with this file. In a dashboard you already have, paste a view under
+# its own `views:`. The entity ids are for a device named Sparky; change
+# `sparky` in them if yours has another name.
+views:
+  - title: Sparky
+    path: sparky
+    cards:
+      - type: history-graph
+        title: Traffic
+        hours_to_show: 24
+        entities:
+          - entity: sensor.sparky_requests_last_hour
+            name: Requests
+          - entity: sensor.sparky_stopped_last_hour
+            name: Stopped
+          - entity: sensor.sparky_server_errors_last_hour
+            name: Server errors
+      - type: statistics-graph
+        title: Per hour
+        chart_type: bar
+        period: hour
+        days_to_show: 1
+        stat_types:
+          - mean
+        entities:
+          - entity: sensor.sparky_requests_last_hour
+            name: Requests
+          - entity: sensor.sparky_active_bans
+            name: Active bans
+      - type: entities
+        title: Status
+        entities:
+          - entity: binary_sensor.sparky_protection
+            name: Protection
+          - entity: binary_sensor.sparky_traffic_from_the_internet
+            name: Traffic from the internet
+          - entity: binary_sensor.sparky_panel
+            name: Panel
+          - entity: binary_sensor.sparky_internal_edge
+            name: Internal edge
+          - entity: binary_sensor.sparky_external_edge
+            name: External edge
+          - entity: binary_sensor.sparky_crowdsec
+            name: CrowdSec
+          - entity: binary_sensor.sparky_appsec
+            name: AppSec
+          - entity: binary_sensor.sparky_authelia
+            name: Authelia
+          - entity: sensor.sparky_hosts_with_problems
+            name: Hosts with problems
+          - entity: sensor.sparky_unread_notices
+            name: Unread notices
+          - entity: sensor.sparky_next_certificate_expiry
+            name: Next certificate expiry
+          - entity: sensor.sparky_last_backup
+            name: Last backup
+      - type: gauge
+        name: Response time p95
+        entity: sensor.sparky_response_time_p95
+        min: 0
+        max: 1000
+        severity:
+          green: 0
+          yellow: 300
+          red: 700
+      - type: markdown
+        title: Countries, last day
+        content: |
+          | Country | Requests |
+          |:--|--:|
+          {% for row in state_attr('sensor.sparky_countries_last_day', 'top') or [] -%}
+          | {{ row.code }} | {{ row.requests }} |
+          {% endfor %}
+
+  - title: Sparky over time
+    path: sparky-over-time
+    cards:
+      - type: markdown
+        title: Day, week and month
+        content: |
+          {% set periods = ['day', 'week', 'month'] -%}
+          {% set rows = [
+            ('Requests', 'requests'),
+            ('Stopped', 'stopped'),
+            ('Server errors', 'server_errors'),
+            ('Signed-in requests', 'signed_in_requests'),
+            ('New bans', 'new_bans'),
+            ('Response time p95', 'response_time_p95'),
+          ] -%}
+          | | Day | Week | Month |
+          |:--|--:|--:|--:|
+          {% for name, key in rows -%}
+          | {{ name }} |{% for period in periods %} {{ states('sensor.sparky_' ~ key ~ '_last_' ~ period, with_unit=(key == 'response_time_p95')) }} |{% endfor %}
+          {% endfor %}
+      - type: markdown
+        title: Top countries, last month
+        content: |
+          | Country | Requests |
+          |:--|--:|
+          {% for row in state_attr('sensor.sparky_countries_last_month', 'top') or [] -%}
+          | {{ row.code }} | {{ row.requests }} |
+          {% endfor %}
+      - type: entities
+        title: Versions and updates
+        entities:
+          - entity: sensor.sparky_crowdsec_version
+            name: CrowdSec
+          - entity: sensor.sparky_authelia_version
+            name: Authelia
+          - entity: sensor.sparky_caddy_version
+            name: Caddy
+          - entity: sensor.sparky_known_vulnerabilities
+            name: Known vulnerabilities
+          - entity: binary_sensor.sparky_fetch_problem
+            name: Fetch problem
+          - entity: sensor.sparky_crowdsec_rules_updated
+            name: CrowdSec rules
+          - entity: sensor.sparky_country_database_updated
+            name: Country database
+          - entity: sensor.sparky_cloudflare_networks_updated
+            name: Cloudflare networks
+          - entity: sensor.sparky_bot_list_updated
+            name: Bot list

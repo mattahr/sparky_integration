@@ -16,7 +16,7 @@ from homeassistant.core import HomeAssistant, callback
 from homeassistant.helpers.dispatcher import async_dispatcher_connect
 from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
 
-from .coordinator import SlowCoordinator, SummaryCoordinator
+from .coordinator import SlowCoordinator, StatisticsCoordinator, SummaryCoordinator
 from .entity import SparkyEntity, as_bool, as_number, as_time, dig
 from .models import SparkyConfigEntry
 from .sensor import host_rows
@@ -76,6 +76,13 @@ STREAM = BinarySensorEntityDescription(
     entity_category=EntityCategory.DIAGNOSTIC,
 )
 
+FETCH_PROBLEM = BinarySensorEntityDescription(
+    key="fetch_problem",
+    translation_key="fetch_problem",
+    device_class=BinarySensorDeviceClass.PROBLEM,
+    entity_category=EntityCategory.DIAGNOSTIC,
+)
+
 HOST_PROBLEM = BinarySensorEntityDescription(
     key="problem",
     translation_key="host_problem",
@@ -96,6 +103,7 @@ async def async_setup_entry(
         for description in SUMMARY_BINARY_SENSORS
     ]
     entities.append(SparkyStreamSensor(data.summary, entry))
+    entities.append(SparkyFetchProblem(data.statistics, entry))
     async_add_entities(entities)
 
     known: set[int] = set()
@@ -167,6 +175,38 @@ class SparkyStreamSensor(SparkyEntity[SummaryCoordinator], BinarySensorEntity):
                 self.async_write_ha_state,
             )
         )
+
+
+class SparkyFetchProblem(SparkyEntity[StatisticsCoordinator], BinarySensorEntity):
+    """On when the last fetch of something from the internet failed."""
+
+    entity_description = FETCH_PROBLEM
+
+    def __init__(
+        self, coordinator: StatisticsCoordinator, entry: SparkyConfigEntry
+    ) -> None:
+        """Set up the problem sensor for the fetches."""
+        super().__init__(coordinator, entry, FETCH_PROBLEM.key)
+
+    @property
+    def _failed(self) -> list[str] | None:
+        """Return the names of the failed fetches, or None without an answer."""
+        sources = dig(self.coordinator.data.updates, "sources")
+        if not isinstance(sources, dict):
+            return None
+        return [name for name, row in sources.items() if dig(row, "ok") is False]
+
+    @property
+    def is_on(self) -> bool | None:
+        """Return True when a fetch failed."""
+        failed = self._failed
+        return None if failed is None else bool(failed)
+
+    @property
+    def extra_state_attributes(self) -> dict[str, Any] | None:
+        """Return which fetches failed."""
+        failed = self._failed
+        return None if failed is None else {"failed": failed}
 
 
 class SparkyHostProblem(SparkyEntity[SlowCoordinator], BinarySensorEntity):

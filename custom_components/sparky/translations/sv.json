@@ -96,6 +96,14 @@
       },
       "stream": {
         "name": "Strömmen"
+      },
+      "fetch_problem": {
+        "name": "Hämtningsproblem",
+        "state_attributes": {
+          "failed": {
+            "name": "Misslyckade"
+          }
+        }
       }
     },
     "sensor": {
@@ -171,6 +179,162 @@
       },
       "host_response_time_p95": {
         "name": "{host} svarstid p95"
+      },
+      "requests_last_day": {
+        "name": "Förfrågningar senaste dygnet",
+        "unit_of_measurement": "förfrågningar"
+      },
+      "stopped_last_day": {
+        "name": "Stoppade senaste dygnet",
+        "unit_of_measurement": "förfrågningar"
+      },
+      "server_errors_last_day": {
+        "name": "Serverfel senaste dygnet",
+        "unit_of_measurement": "förfrågningar"
+      },
+      "signed_in_last_day": {
+        "name": "Inloggade förfrågningar senaste dygnet",
+        "unit_of_measurement": "förfrågningar"
+      },
+      "new_bans_last_day": {
+        "name": "Nya spärrar senaste dygnet",
+        "unit_of_measurement": "spärrar"
+      },
+      "response_time_p95_last_day": {
+        "name": "Svarstid p95 senaste dygnet"
+      },
+      "requests_last_week": {
+        "name": "Förfrågningar senaste veckan",
+        "unit_of_measurement": "förfrågningar"
+      },
+      "stopped_last_week": {
+        "name": "Stoppade senaste veckan",
+        "unit_of_measurement": "förfrågningar"
+      },
+      "server_errors_last_week": {
+        "name": "Serverfel senaste veckan",
+        "unit_of_measurement": "förfrågningar"
+      },
+      "signed_in_last_week": {
+        "name": "Inloggade förfrågningar senaste veckan",
+        "unit_of_measurement": "förfrågningar"
+      },
+      "new_bans_last_week": {
+        "name": "Nya spärrar senaste veckan",
+        "unit_of_measurement": "spärrar"
+      },
+      "response_time_p95_last_week": {
+        "name": "Svarstid p95 senaste veckan"
+      },
+      "countries_last_week": {
+        "name": "Länder senaste veckan",
+        "unit_of_measurement": "länder",
+        "state_attributes": {
+          "top": {
+            "name": "Största länderna"
+          }
+        }
+      },
+      "requests_last_month": {
+        "name": "Förfrågningar senaste månaden",
+        "unit_of_measurement": "förfrågningar"
+      },
+      "stopped_last_month": {
+        "name": "Stoppade senaste månaden",
+        "unit_of_measurement": "förfrågningar"
+      },
+      "server_errors_last_month": {
+        "name": "Serverfel senaste månaden",
+        "unit_of_measurement": "förfrågningar"
+      },
+      "signed_in_last_month": {
+        "name": "Inloggade förfrågningar senaste månaden",
+        "unit_of_measurement": "förfrågningar"
+      },
+      "new_bans_last_month": {
+        "name": "Nya spärrar senaste månaden",
+        "unit_of_measurement": "spärrar"
+      },
+      "response_time_p95_last_month": {
+        "name": "Svarstid p95 senaste månaden"
+      },
+      "countries_last_month": {
+        "name": "Länder senaste månaden",
+        "unit_of_measurement": "länder",
+        "state_attributes": {
+          "top": {
+            "name": "Största länderna"
+          }
+        }
+      },
+      "crowdsec_version": {
+        "name": "CrowdSec version"
+      },
+      "authelia_version": {
+        "name": "Authelia version"
+      },
+      "caddy_version": {
+        "name": "Caddy version"
+      },
+      "crowdsec_rules_updated": {
+        "name": "CrowdSecs regler uppdaterade",
+        "state_attributes": {
+          "automatic": {
+            "name": "Hämtas automatiskt"
+          },
+          "last_try": {
+            "name": "Senaste försöket"
+          },
+          "last_try_ok": {
+            "name": "Senaste försöket gick bra"
+          }
+        }
+      },
+      "country_database_updated": {
+        "name": "Landsdatabasen uppdaterad",
+        "state_attributes": {
+          "automatic": {
+            "name": "Hämtas automatiskt"
+          },
+          "last_try": {
+            "name": "Senaste försöket"
+          },
+          "last_try_ok": {
+            "name": "Senaste försöket gick bra"
+          }
+        }
+      },
+      "cloudflare_networks_updated": {
+        "name": "Cloudflares nät uppdaterade",
+        "state_attributes": {
+          "automatic": {
+            "name": "Hämtas automatiskt"
+          },
+          "last_try": {
+            "name": "Senaste försöket"
+          },
+          "last_try_ok": {
+            "name": "Senaste försöket gick bra"
+          }
+        }
+      },
+      "bot_list_updated": {
+        "name": "Botlistan uppdaterad",
+        "state_attributes": {
+          "automatic": {
+            "name": "Hämtas automatiskt"
+          },
+          "last_try": {
+            "name": "Senaste försöket"
+          },
+          "last_try_ok": {
+            "name": "Senaste försöket gick bra"
+          }
+        }
+      },
+      "known_vulnerabilities": {
+        "name": "Kända sårbarheter",
+        "unit_of_measurement": "sårbarheter"
       }
     },
     "event": {
