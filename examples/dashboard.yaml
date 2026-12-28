@@ -1,15 +1,21 @@
-# A dashboard for Sparky. The first view is the one in the README's picture.
+# A view for Sparky, of the type Sections.
 #
-# Create an empty dashboard, open Edit > Raw configuration editor, and replace
-# everything with this file. In a dashboard you already have, paste a view under
-# its own `views:`. The entity ids are for a device named Sparky; change
-# `sparky` in them if yours has another name.
-views:
-  - title: Sparky
-    path: sparky
+# Open a dashboard, choose the pencil and then +, to add a view. In the dialog,
+# choose the three dots > Edit in YAML, replace everything with this file, and
+# save. The entity ids are for a device named Sparky; change `sparky` in them if
+# yours has another name.
+type: sections
+title: Sparky
+path: sparky
+max_columns: 3
+sections:
+  - type: grid
     cards:
+      - type: heading
+        heading: Traffic
+        icon: mdi:chart-line
       - type: history-graph
-        title: Traffic
+        title: Last day
         hours_to_show: 24
         entities:
           - entity: sensor.sparky_requests_last_hour
@@ -30,8 +36,24 @@ views:
             name: Requests
           - entity: sensor.sparky_active_bans
             name: Active bans
+      - type: gauge
+        name: Response time p95
+        entity: sensor.sparky_response_time_p95
+        min: 0
+        max: 1000
+        severity:
+          green: 0
+          yellow: 300
+          red: 700
+        grid_options:
+          columns: full
+
+  - type: grid
+    cards:
+      - type: heading
+        heading: Status
+        icon: mdi:shield-check
       - type: entities
-        title: Status
         entities:
           - entity: binary_sensor.sparky_protection
             name: Protection
@@ -57,29 +79,35 @@ views:
             name: Next certificate expiry
           - entity: sensor.sparky_last_backup
             name: Last backup
-      - type: gauge
-        name: Response time p95
-        entity: sensor.sparky_response_time_p95
-        min: 0
-        max: 1000
-        severity:
-          green: 0
-          yellow: 300
-          red: 700
+
+  - type: grid
+    cards:
+      - type: heading
+        heading: Countries
+        icon: mdi:earth
       - type: markdown
-        title: Countries, last day
+        title: Last day
         content: |
           | Country | Requests |
           |:--|--:|
           {% for row in state_attr('sensor.sparky_countries_last_day', 'top') or [] -%}
           | {{ row.code }} | {{ row.requests }} |
           {% endfor %}
-
-  - title: Sparky over time
-    path: sparky-over-time
-    cards:
       - type: markdown
-        title: Day, week and month
+        title: Last month
+        content: |
+          | Country | Requests |
+          |:--|--:|
+          {% for row in state_attr('sensor.sparky_countries_last_month', 'top') or [] -%}
+          | {{ row.code }} | {{ row.requests }} |
+          {% endfor %}
+
+  - type: grid
+    cards:
+      - type: heading
+        heading: Day, week and month
+        icon: mdi:calendar-range
+      - type: markdown
         content: |
           {% set periods = ['day', 'week', 'month'] -%}
           {% set rows = [
@@ -95,16 +123,13 @@ views:
           {% for name, key in rows -%}
           | {{ name }} |{% for period in periods %} {{ states('sensor.sparky_' ~ key ~ '_last_' ~ period, with_unit=(key == 'response_time_p95')) }} |{% endfor %}
           {% endfor %}
-      - type: markdown
-        title: Top countries, last month
-        content: |
-          | Country | Requests |
-          |:--|--:|
-          {% for row in state_attr('sensor.sparky_countries_last_month', 'top') or [] -%}
-          | {{ row.code }} | {{ row.requests }} |
-          {% endfor %}
+
+  - type: grid
+    cards:
+      - type: heading
+        heading: Versions and updates
+        icon: mdi:update
       - type: entities
-        title: Versions and updates
         entities:
           - entity: sensor.sparky_crowdsec_version
             name: CrowdSec

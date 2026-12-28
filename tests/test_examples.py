@@ -80,9 +80,11 @@ async def test_the_examples_name_entities_that_exist(
 @pytest.mark.usefixtures("sparky")
 async def test_the_dashboard_tables_have_figures(hass: HomeAssistant) -> None:
     """The markdown cards give tables without unknown figures."""
-    cards = [
-        card for view in _load("dashboard.yaml")["views"] for card in view["cards"]
-    ]
+    view = _load("dashboard.yaml")
+    # The file is one view, so that it can be pasted into a new view as it is.
+    assert view["type"] == "sections"
+    assert "views" not in view
+    cards = [card for section in view["sections"] for card in section["cards"]]
     tables = [
         Template(card["content"], hass).async_render()
         for card in cards
@@ -90,8 +92,8 @@ async def test_the_dashboard_tables_have_figures(hass: HomeAssistant) -> None:
     ]
     assert len(tables) == 3
     assert "| SE | 15000 |" in tables[0]
-    assert "| Requests | 19500 | 19500 | 19500 |" in tables[1]
-    assert "| Response time p95 | 190 ms | 190 ms | 190 ms |" in tables[1]
+    assert "| Requests | 19500 | 19500 | 19500 |" in tables[2]
+    assert "| Response time p95 | 190 ms | 190 ms | 190 ms |" in tables[2]
     assert all("unknown" not in table for table in tables)
 
 

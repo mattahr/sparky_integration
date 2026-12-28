@@ -6,7 +6,7 @@ A Home Assistant integration for Sparky, a reverse proxy manager for home labs. 
 
 ![A dashboard with Sparky's requests, stopped requests, bans per hour, status, response time and top countries](docs/images/dashboard.png)
 
-*The picture is drawn with made-up figures. It is not a screenshot. The dashboard itself is in [`examples/dashboard.yaml`](examples/dashboard.yaml).*
+*The picture is drawn with made-up figures. It is not a screenshot. The view in [`examples/dashboard.yaml`](examples/dashboard.yaml) has these cards and more, arranged in sections.*
 
 ## What it does
 
@@ -161,7 +161,7 @@ Sparky refuses to ban private and reserved addresses, networks marked Never ban,
 
 The files in [`examples`](examples) are ready to copy. Their entity ids are for a device named Sparky; change `sparky` in them if yours has another name.
 
-- [`dashboard.yaml`](examples/dashboard.yaml) is the dashboard in the picture, and a second view with the figures for the day, week and month, the versions and the updates. Create an empty dashboard, choose **Edit › Raw configuration editor**, and replace everything with the file.
+- [`dashboard.yaml`](examples/dashboard.yaml) is a view of the type Sections, with the cards in the picture, the figures for the day, week and month, the versions and the updates. Add a view to a dashboard, choose **⋮ › Edit in YAML** in the dialog, and replace everything with the file.
 - [`notifications.yaml`](examples/notifications.yaml) sends a notification for a critical notice, when the protection is down, when Home Assistant has no contact with Sparky, when the backup is old, when an update has failed for a day, and when a part has a known vulnerability.
 - [`automations.yaml`](examples/automations.yaml) has a weekly report, a warning when Sparky stops unusually many requests, and a ban for a day of addresses that guess passwords. The last one needs a key with the level **Read, stop, update and reload**.
 
