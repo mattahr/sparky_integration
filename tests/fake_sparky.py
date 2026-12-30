@@ -170,6 +170,10 @@ NOTICE: dict[str, Any] = {
     "message": "203.0.113.5 was banned for guessing passwords in Authelia.",
     "at": "2026-12-27T10:30:15Z",
     "test": False,
+    "country": "SE",
+    "network_owner": "Example Net",
+    "requests_last_hour": 120,
+    "stopped_last_hour": 14,
 }
 
 CLOSE = object()

@@ -9,7 +9,20 @@ from pytest_homeassistant.common import MockConfigEntry
 from .fake_sparky import FakeSparky
 from .helpers import entity_id, record, wait_for
 
-FIELDS = ("id", "kind", "subject", "address", "message", "at", "test", "replayed")
+FIELDS = (
+    "id",
+    "kind",
+    "subject",
+    "address",
+    "message",
+    "at",
+    "test",
+    "country",
+    "network_owner",
+    "requests_last_hour",
+    "stopped_last_hour",
+    "replayed",
+)
 
 
 async def _connected(entry: MockConfigEntry, fake: FakeSparky) -> None:
@@ -35,6 +48,8 @@ async def test_live_notice_fires_event_with_level(
     assert attributes["event_types"] == ["info", "warning", "critical"]
     for field in FIELDS[:-1]:
         assert attributes[field] == notice[field], field
+    assert attributes["country"] == "SE"
+    assert attributes["requests_last_hour"] == 120
     assert attributes["replayed"] is False
     assert events[0].name == "sparky.example.org Notices"
 
@@ -48,6 +63,10 @@ async def test_unknown_kind_still_fires(
     events = record(hass, entity_id(hass, "event", "notices"))
     notice = fake_sparky.state.add_notice(kind="brand_new_kind", level="emergency")
     del notice["subject"]
+    # An older Sparky does not send these; a value that is not plain is dropped.
+    for field in ("country", "requests_last_hour", "stopped_last_hour"):
+        del notice[field]
+    notice["network_owner"] = {"name": "Example Net"}
     notice["extra"] = {"nested": True}
     await fake_sparky.state.send_notice(notice)
     await wait_for(lambda: len(events) == 1)
@@ -56,6 +75,8 @@ async def test_unknown_kind_still_fires(
     assert attributes["event_type"] == "warning"
     assert attributes["kind"] == "brand_new_kind"
     assert attributes["subject"] is None
+    for field in FIELDS[7:11]:
+        assert attributes[field] is None, field
     assert "extra" not in attributes
 
 

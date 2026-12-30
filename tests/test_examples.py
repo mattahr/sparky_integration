@@ -103,16 +103,24 @@ async def test_notifications(hass: HomeAssistant, fake_sparky: FakeSparky) -> No
     calls = await _automations(hass, "notifications.yaml")
     state = fake_sparky.state
     await state.send_notice(state.add_notice(level="warning"))
-    notice = state.add_notice(level="critical", message="The disk is full.")
+    notice = state.add_notice(
+        level="critical", message="The disk is full.", address=None, country=None
+    )
+    del notice["network_owner"]
     await state.send_notice(notice)
     await wait_for(lambda: len(calls) == 1)
     assert calls[0].data["message"] == "The disk is full."
+    await state.send_notice(state.add_notice(level="critical"))
+    await wait_for(lambda: len(calls) == 2)
+    assert (
+        calls[1].data["message"].endswith("in Authelia. (203.0.113.5, SE, Example Net)")
+    )
 
     state.updates["vulnerabilities"]["found"] = 2
     [entry] = hass.config_entries.async_entries("sparky")
     await entry.runtime_data.statistics.async_refresh()
-    await wait_for(lambda: len(calls) == 2)
-    assert calls[1].data["message"].startswith("2 known vulnerabilities")
+    await wait_for(lambda: len(calls) == 3)
+    assert calls[2].data["message"].startswith("2 known vulnerabilities")
 
 
 @pytest.mark.usefixtures("sparky", "automations_off")

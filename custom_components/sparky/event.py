@@ -17,7 +17,20 @@ from .models import SparkyConfigEntry
 PARALLEL_UPDATES = 0
 
 LEVELS = ["info", "warning", "critical"]
-FIELDS = ("id", "kind", "subject", "address", "message", "at", "test")
+FIELDS = (
+    "id",
+    "kind",
+    "subject",
+    "address",
+    "message",
+    "at",
+    "test",
+    # From a later Sparky; an older one does not send them, and they are None.
+    "country",
+    "network_owner",
+    "requests_last_hour",
+    "stopped_last_hour",
+)
 
 
 def signal_notice(entry_id: str) -> str:

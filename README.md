@@ -100,7 +100,13 @@ Each notice from Sparky fires an event on the entity Notices. The event type is 
 | `message` | One sentence, in the language chosen in Sparky. |
 | `at` | When it happened, in UTC. |
 | `test` | `true` for a test notice. |
+| `country` | The country of the address, as two letters, or empty. |
+| `network_owner` | Who owns the network the address is in, or empty. |
+| `requests_last_hour` | How many requests the address made in the last hour, or empty. |
+| `stopped_last_hour` | How many of them Sparky stopped, or empty. |
 | `replayed` | `true` for a notice that Home Assistant fetched afterwards and that is older than 2 minutes. |
+
+The last four come with the next release of Sparky. An older Sparky does not send them, and they are then empty, as they are for a notice without an address and when Sparky does not know.
 
 When the stream has been down, for example while Home Assistant or Sparky restarted, the integration fetches the notices it missed, and each comes once. The first time the integration connects, it starts at the latest notice and fetches nothing older. A notice that is fetched afterwards and is more than 2 minutes old has `replayed` set, so that an automation can skip it. `replayed` compares the notice's time from Sparky with Home Assistant's clock, so both machines should keep their clocks right with NTP.
 
@@ -173,7 +179,15 @@ Two blueprints for automations are in [`blueprints/automation/sparky`](blueprint
 
   [![Import the blueprint Ban the address in a notice](https://my.home-assistant.io/badges/blueprint_import.svg)](https://my.home-assistant.io/redirect/blueprint_import/?blueprint_url=https%3A%2F%2Fgithub.com%2Fmattahr%2Fsparky_integration%2Fblob%2Fmain%2Fblueprints%2Fautomation%2Fsparky%2Fban_on_notice.yaml)
 
-- **Ask on the phone before banning** ([`ask_on_phone.yaml`](blueprints/automation/sparky/ask_on_phone.yaml)) sends the notice to your phone with the button **Ban for 4 hours**, bans when you press it, and tells the phone whether the ban went through. It needs the Home Assistant app on the phone and its notify action, for example `notify.mobile_app_my_phone`.
+- **Ask on the phone before banning** ([`ask_on_phone.yaml`](blueprints/automation/sparky/ask_on_phone.yaml)) sends the notice to your phone with two buttons, **Ban for 1 hour** and **Ban for 24 hours**, bans when you press one, and tells the phone whether the ban went through. It needs the Home Assistant app on the phone and its notify action, for example `notify.mobile_app_my_phone`.
+
+  - **The buttons:** you choose the hours of each. On an iPhone they are red, and on both kinds of phone they need the phone to be unlocked.
+  - **The details:** under the notice's sentence comes one line with the kind, the address, its country and network owner, the requests and the stopped requests in the last hour, and the time. What Sparky did not send is left out. Choose **iPhone** or **Android** under **Phone**: an iPhone shows the line as a subtitle, and an Android phone gets it after the sentence.
+  - **A link to Sparky:** fill in **Sparky's address**, for example `https://sparky.example.org`, and a tap on the notice opens Sparky's event log for the address in it. It is empty by default.
+  - **Notices without an address**, and `api_key_wrong_address` notices, come too, without buttons. Switch **Notices without an address** off to get only the ones you can ban from.
+  - **Notices that were fetched afterwards** are skipped.
+
+  To try it, use **Try a notice** in Sparky, which is in the next release of Sparky. It sends a test notice of a kind and level you choose, with an address that Sparky never bans. The phone shows it with the buttons and with **Test** first in the details. Press a button: Sparky refuses, and the phone says that the address was not banned, as it never is for a test notice. Then the whole way works. Switch **Show test notices** off if you do not want them on the phone.
 
   [![Import the blueprint Ask on the phone before banning](https://my.home-assistant.io/badges/blueprint_import.svg)](https://my.home-assistant.io/redirect/blueprint_import/?blueprint_url=https%3A%2F%2Fgithub.com%2Fmattahr%2Fsparky_integration%2Fblob%2Fmain%2Fblueprints%2Fautomation%2Fsparky%2Fask_on_phone.yaml)
 
@@ -183,7 +197,7 @@ Two blueprints for automations are in [`blueprints/automation/sparky`](blueprint
 - **What the key cannot do:** let traffic in, change hosts or settings, lift bans, manage keys, or reach Sparky from outside the home network. It works only from the addresses it is bound to, and only while its creator is an admin. In safe mode no key works.
 - **Why a stream instead of Sparky's webhook:** with the stream, Home Assistant connects out to Sparky with the key, over HTTPS that it checks. Home Assistant needs no open port and no secret webhook address that anyone who learns it could post to, and Sparky does not need to reach Home Assistant at all. Notices missed while the stream was down are fetched afterwards, which a webhook cannot do.
 - **The key in Home Assistant** is kept in the config entry. It never appears in logs, errors or diagnostics; the diagnostics also leave out the fingerprint and Sparky's address. With an IPv4 address, the key is sent only to the certificate you confirmed.
-- **Automations that ban:** the blueprints skip notices that were fetched afterwards and test notices, so a restart does not ban old addresses. Sparky refuses addresses that come through Cloudflare, because there others can make up the address.
+- **Automations that ban:** the blueprints skip notices that were fetched afterwards, so a restart does not ban old addresses. The one that bans without asking also skips test notices. The one that asks on the phone shows them, and Sparky refuses to ban the address in a test notice. Its buttons need an unlocked phone. Sparky refuses addresses that come through Cloudflare, because there others can make up the address.
 
 ## Development
 

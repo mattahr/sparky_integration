@@ -1,16 +1,21 @@
 blueprint:
   name: Sparky - ask on the phone before banning
   description: >-
-    Sends a notice from Sparky to your phone with a button that bans the
-    address in it, through the service sparky.ban_address. When you press
-    the button, the phone hears whether the ban went through.
+    Sends a notice from Sparky to your phone with two buttons that ban the
+    address in it, each for its own number of hours, through the service
+    sparky.ban_address. When you press a button, the phone hears whether the
+    ban went through. Under the notice's sentence the phone shows the kind,
+    the address, its country and network owner, how many requests it made and
+    how many were stopped in the last hour, and the time.
 
 
-    Only live notices with an address count: a notice that Home Assistant
-    fetched afterwards, for example after a restart, test notices and
-    api_key_wrong_address notices, whose address is always in the home
-    network, are skipped. The phone needs the Home Assistant app. The API key needs the
-    level Read, stop, update and reload.
+    Only live notices count: a notice that Home Assistant fetched afterwards,
+    for example after a restart, is skipped. A notice without an address, and
+    an api_key_wrong_address notice, whose address is always in the home
+    network, comes without buttons. A test notice from Sparky comes with
+    buttons, so that you can try the whole way: Sparky refuses to ban its
+    address, and the phone says so. The phone needs the Home Assistant app.
+    The API key needs the level Read, stop, update and reload.
   domain: automation
   source_url: https://github.com/mattahr/sparky_integration/blob/main/blueprints/automation/sparky/ask_on_phone.yaml
   homeassistant:
@@ -47,8 +52,7 @@ blueprint:
     kinds:
       name: Kinds
       description: >-
-        Only notices of these kinds are sent. Leave it empty for every kind
-        that carries an address.
+        Only notices of these kinds are sent. Leave it empty for every kind.
       default: []
       selector:
         select:
@@ -60,10 +64,21 @@ blueprint:
             - home_banned
             - appsec_many_stops
             - websocket_refused
-    hours:
-      name: Hours
-      description: How long the ban lasts when you press the button.
-      default: 4
+    hours_short:
+      name: Hours, first button
+      description: How long the ban lasts when you press the first button.
+      default: 1
+      selector:
+        number:
+          min: 1
+          max: 168
+          step: 1
+          mode: box
+          unit_of_measurement: h
+    hours_long:
+      name: Hours, second button
+      description: How long the ban lasts when you press the second button.
+      default: 24
       selector:
         number:
           min: 1
@@ -78,6 +93,45 @@ blueprint:
         hours: 1
       selector:
         duration:
+    phone:
+      name: Phone
+      description: >-
+        Where the line with the details goes. An iPhone shows it as a
+        subtitle. An Android phone has no subtitle, so there the line comes
+        after the notice's sentence.
+      default: ios
+      selector:
+        select:
+          options:
+            - label: iPhone
+              value: ios
+            - label: Android
+              value: android
+    sparky_url:
+      name: Sparky's address
+      description: >-
+        Optional, for example https://sparky.example.org. When it is set, a
+        tap on a notice with an address opens Sparky's event log for that
+        address. Leave it empty for no link.
+      default: ""
+      selector:
+        text:
+    without_address:
+      name: Notices without an address
+      description: >-
+        Also sends notices that have no address to ban, and
+        api_key_wrong_address notices. They come without buttons.
+      default: true
+      selector:
+        boolean:
+    show_test:
+      name: Show test notices
+      description: >-
+        Sends test notices from Sparky too, with the buttons. Sparky refuses
+        to ban the address in a test notice, and the phone says so.
+      default: true
+      selector:
+        boolean:
 
 mode: parallel
 max: 10
@@ -95,45 +149,108 @@ triggers:
 variables:
   min_level: !input min_level
   kinds: !input kinds
-  hours: !input hours
+  hours_short: !input hours_short
+  hours_long: !input hours_long
+  phone: !input phone
+  sparky_url: !input sparky_url
+  without_address: !input without_address
+  show_test: !input show_test
   levels:
     - info
     - warning
     - critical
   notice: "{{ trigger.to_state.attributes }}"
+  # Only an address that is not the home network's own gets the buttons.
+  can_ban: >-
+    {{ notice.address is string and notice.address != ''
+       and notice.kind != 'api_key_wrong_address' }}
 
 conditions:
   - condition: template
     value_template: >-
       {{ not notice.replayed
-         and not notice.test
-         and notice.address is string and notice.address != ''
-         and notice.kind != 'api_key_wrong_address'
+         and (show_test or not notice.test)
+         and (can_ban or without_address)
          and notice.event_type in levels
          and levels.index(notice.event_type) >= levels.index(min_level)
          and (kinds | length == 0 or notice.kind in kinds) }}
 
 actions:
-  # The button carries only a random token, made once here. The context id
-  # shows in the logbook, so another app could otherwise press the button.
+  # The buttons carry only a random token, made once here. The context id
+  # shows in the logbook, so another app could otherwise press a button.
   - variables:
-      address: "{{ notice.address }}"
+      address: "{{ notice.address if notice.address is string else '' }}"
       button: >-
         SPARKY_BAN_{% for _ in range(7) %}{{ '%05d' | format(range(100000) | random) }}{% endfor %}
+      # One line with what Sparky knows. A field that an older Sparky does
+      # not send, or that is empty, is left out with its separator.
+      details: >-
+        {% set ns = namespace(parts=[], counts=[]) %}
+        {% if notice.test %}{% set ns.parts = ns.parts + ['Test'] %}{% endif %}
+        {% for field in ['kind', 'address', 'country', 'network_owner'] %}
+        {% set value = notice.get(field) %}
+        {% if value is string and value | trim != '' %}
+        {% set ns.parts = ns.parts + [value | trim] %}
+        {% endif %}
+        {% endfor %}
+        {% if notice.get('requests_last_hour') is integer %}
+        {% set ns.counts = ns.counts + [notice.requests_last_hour ~ ' requests'] %}
+        {% endif %}
+        {% if notice.get('stopped_last_hour') is integer %}
+        {% set ns.counts = ns.counts + [notice.stopped_last_hour ~ ' stopped'] %}
+        {% endif %}
+        {% if ns.counts %}
+        {% set ns.parts = ns.parts + [ns.counts | join(', ') ~ ' in the last hour'] %}
+        {% endif %}
+        {% set at = as_datetime(notice.at, none) if notice.at is string else none %}
+        {% if at is not none %}
+        {% set ns.parts = ns.parts + [(at | as_local).strftime('%H:%M')] %}
+        {% endif %}
+        {{ ns.parts | join(' · ') }}
+  - variables:
+      link: >-
+        {% set base = sparky_url | string | trim | trim('/') %}
+        {{ base ~ '/logs/events?ip=' ~ (address | urlencode) if base and address else '' }}
+      text: >-
+        {{ notice.message }}{{ '\n' ~ details if phone == 'android' and details else '' }}
+      # `destructive` makes a button red on an iPhone, and
+      # `authenticationRequired` asks for an unlocked phone.
+      extra: >-
+        {% set data = {'tag': button} %}
+        {% if phone == 'ios' and details %}
+        {% set data = dict(data, subtitle=details) %}
+        {% endif %}
+        {% if link %}
+        {% set data = dict(data, url=link, clickAction=link) %}
+        {% endif %}
+        {% if can_ban %}
+        {% set data = dict(data, actions=[
+          {'action': button ~ '_SHORT',
+           'title': 'Ban for ' ~ (hours_short | int) ~ (' hour' if hours_short | int == 1 else ' hours'),
+           'destructive': true, 'authenticationRequired': true},
+          {'action': button ~ '_LONG',
+           'title': 'Ban for ' ~ (hours_long | int) ~ (' hour' if hours_long | int == 1 else ' hours'),
+           'destructive': true, 'authenticationRequired': true}]) %}
+        {% endif %}
+        {{ data }}
   - action: !input notify_service
     data:
       title: Sparky
-      message: "{{ notice.message }}"
-      data:
-        tag: "{{ button }}"
-        actions:
-          - action: "{{ button }}"
-            title: "Ban for {{ hours }} hours"
+      message: "{{ text }}"
+      data: "{{ extra }}"
+  - condition: template
+    value_template: "{{ can_ban }}"
   - wait_for_trigger:
       - trigger: event
+        id: short
         event_type: mobile_app_notification_action
         event_data:
-          action: "{{ button }}"
+          action: "{{ button }}_SHORT"
+      - trigger: event
+        id: long
+        event_type: mobile_app_notification_action
+        event_data:
+          action: "{{ button }}_LONG"
     timeout: !input timeout
     continue_on_timeout: false
   - action: sparky.ban_address
@@ -141,7 +258,7 @@ actions:
     data:
       config_entry_id: "{{ config_entry_id(trigger.entity_id) }}"
       address: "{{ address }}"
-      hours: "{{ hours }}"
+      hours: "{{ (hours_long if wait.trigger.id == 'long' else hours_short) | int }}"
       reason: Home Assistant, from the phone
     response_variable: ban
   - action: !input notify_service
@@ -152,6 +269,9 @@ actions:
         {{ address }} was already banned until {{ as_datetime(ban.until) | as_local }}.
         {% elif ban is defined %}
         Banned {{ address }} until {{ as_datetime(ban.until) | as_local }}.
+        {% elif notice.test %}
+        Sparky did not ban {{ address }}, as it never does for a test notice.
+        The button works.
         {% else %}
         Sparky did not ban {{ address }}. The automation's trace says why.
         {% endif %}

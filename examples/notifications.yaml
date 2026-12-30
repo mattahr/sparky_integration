@@ -4,12 +4,19 @@
 # create an automation, choose Edit in YAML, and paste it without the leading
 # dash and with two spaces less in front of each line.
 #
+# A notice about an address also has its country, its network owner and how
+# many requests it made and how many were stopped in the last hour, from the
+# next release of Sparky. They are empty from an older Sparky. To see how a
+# notice looks on the phone, use Try a notice in Sparky: it has `test` set.
+#
 # `notify.notify` reaches the default notifier. For your phone, use its own
 # action, for example `notify.mobile_app_my_phone`.
 
 - id: sparky_critical_notice
   alias: Sparky - critical notice
-  description: Sends each critical notice from Sparky at once.
+  description: >-
+    Sends each critical notice from Sparky at once, with the address, its
+    country and its network owner when the notice has them.
   triggers:
     - trigger: event.received
       target:
@@ -25,7 +32,11 @@
     - action: notify.notify
       data:
         title: Sparky
-        message: "{{ trigger.to_state.attributes.message }}"
+        message: >-
+          {% set notice = trigger.to_state.attributes %}
+          {% set about = [notice.address, notice.country, notice.network_owner]
+             | select('string') | reject('eq', '') | join(', ') %}
+          {{ notice.message }}{{ ' (' ~ about ~ ')' if about else '' }}
   mode: queued
   max: 10
 
