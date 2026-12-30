@@ -187,7 +187,7 @@ Two blueprints for automations are in [`blueprints/automation/sparky`](blueprint
   - **Notices without an address**, and `api_key_wrong_address` notices, come too, without buttons. Switch **Notices without an address** off to get only the ones you can ban from.
   - **Notices that were fetched afterwards** are skipped.
 
-  To try it, use **Try a notice** in Sparky, which is in the next release of Sparky. It sends a test notice of a kind and level you choose, with an address that Sparky never bans. The phone shows it with the buttons and with **Test** first in the details. Press a button: Sparky refuses, and the phone says that the address was not banned, as it never is for a test notice. Then the whole way works. Switch **Show test notices** off if you do not want them on the phone.
+  To try it, use **Try a notice** under **Settings › Notices** in Sparky, which is in the next release of Sparky. It sends a test notice of the kind you choose, at that kind's level, with an address that Sparky never bans. The phone shows it with the buttons and with **Test** first in the details. Press a button: Sparky refuses, and the phone says that the address was not banned, as it never is for a test notice. Then the whole way works. Switch **Show test notices** off if you do not want them on the phone.
 
   [![Import the blueprint Ask on the phone before banning](https://my.home-assistant.io/badges/blueprint_import.svg)](https://my.home-assistant.io/redirect/blueprint_import/?blueprint_url=https%3A%2F%2Fgithub.com%2Fmattahr%2Fsparky_integration%2Fblob%2Fmain%2Fblueprints%2Fautomation%2Fsparky%2Fask_on_phone.yaml)
 
