@@ -106,7 +106,7 @@ Each notice from Sparky fires an event on the entity Notices. The event type is 
 | `stopped_last_hour` | How many of them Sparky stopped, or empty. |
 | `replayed` | `true` for a notice that Home Assistant fetched afterwards and that is older than 2 minutes. |
 
-The last four come with the next release of Sparky. An older Sparky does not send them, and they are then empty, as they are for a notice without an address and when Sparky does not know.
+The last four come with Sparky 0.10.283. An older Sparky does not send them, and they are then empty, as they are for a notice without an address and when Sparky does not know.
 
 When the stream has been down, for example while Home Assistant or Sparky restarted, the integration fetches the notices it missed, and each comes once. The first time the integration connects, it starts at the latest notice and fetches nothing older. A notice that is fetched afterwards and is more than 2 minutes old has `replayed` set, so that an automation can skip it. `replayed` compares the notice's time from Sparky with Home Assistant's clock, so both machines should keep their clocks right with NTP.
 
@@ -187,7 +187,7 @@ Two blueprints for automations are in [`blueprints/automation/sparky`](blueprint
   - **Notices without an address**, and `api_key_wrong_address` notices, come too, without buttons. Switch **Notices without an address** off to get only the ones you can ban from.
   - **Notices that were fetched afterwards** are skipped.
 
-  To try it, use **Try a notice** under **Settings › Notices** in Sparky, which is in the next release of Sparky. It sends a test notice of the kind you choose, at that kind's level, with an address that Sparky never bans. The phone shows it with the buttons and with **Test** first in the details. Press a button: Sparky refuses, and the phone says that the address was not banned, as it never is for a test notice. Then the whole way works. Switch **Show test notices** off if you do not want them on the phone.
+  To try it, use **Try a notice** under **Settings › Notices** in Sparky, which is in Sparky from version 0.10.283. It sends a test notice of the kind you choose, at that kind's level, with an address that Sparky never bans. The phone shows it with the buttons and with **Test** first in the details. Press a button: Sparky refuses, and the phone says that the address was not banned, as it never is for a test notice. Then the whole way works. Switch **Show test notices** off if you do not want them on the phone.
 
   [![Import the blueprint Ask on the phone before banning](https://my.home-assistant.io/badges/blueprint_import.svg)](https://my.home-assistant.io/redirect/blueprint_import/?blueprint_url=https%3A%2F%2Fgithub.com%2Fmattahr%2Fsparky_integration%2Fblob%2Fmain%2Fblueprints%2Fautomation%2Fsparky%2Fask_on_phone.yaml)
 

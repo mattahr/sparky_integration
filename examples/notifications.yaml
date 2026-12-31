@@ -5,8 +5,8 @@
 # dash and with two spaces less in front of each line.
 #
 # A notice about an address also has its country, its network owner and how
-# many requests it made and how many were stopped in the last hour, from the
-# next release of Sparky. They are empty from an older Sparky. To see how a
+# many requests it made and how many were stopped in the last hour, from
+# Sparky 0.10.283. They are empty from an older Sparky. To see how a
 # notice looks on the phone, use Try a notice in Sparky: it has `test` set.
 #
 # `notify.notify` reaches the default notifier. For your phone, use its own
